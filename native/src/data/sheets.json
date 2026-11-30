@@ -1719,110 +1719,91 @@
     "align": "center"
    },
    {
-    "type": "p",
-    "t": "القرآن وقراءة العربية"
-   },
-   {
-    "type": "sub",
-    "k": "cur.quran_reading_arabic",
-    "t": "Qur’an & Reading Arabic"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
-    "items": [
+    "type": "curriculum",
+    "groups": [
      {
-      "k": "cur.safar_qaidah",
-      "t": "Safar Qaidah"
+      "ar": "القرآن وقراءة العربية",
+      "head": {
+       "k": "cur.quran_reading_arabic",
+       "t": "Qur’an & Reading Arabic"
+      },
+      "items": [
+       {
+        "k": "cur.safar_qaidah",
+        "t": "Safar Qaidah"
+       },
+       {
+        "k": "cur.safar_tajweed_rules",
+        "t": "Safar Tajweed Rules"
+       },
+       {
+        "k": "cur.juz_amma",
+        "t": "Juz ’Amma"
+       },
+       {
+        "k": "cur.quran",
+        "t": "Qur’an"
+       }
+      ]
      },
      {
-      "k": "cur.safar_tajweed_rules",
-      "t": "Safar Tajweed Rules"
+      "ar": "الدراسات الإسلامية",
+      "head": {
+       "k": "cur.islamic_studies",
+       "t": "Islamic Studies"
+      },
+      "items": [
+       {
+        "k": "cur.iman",
+        "t": "Iman"
+       },
+       {
+        "k": "cur.fiqh",
+        "t": "Fiqh"
+       },
+       {
+        "k": "cur.seerah",
+        "t": "Seerah"
+       },
+       {
+        "k": "cur.aqaid",
+        "t": "Aqaid"
+       },
+       {
+        "k": "cur.hadith",
+        "t": "Hadith"
+       }
+      ]
      },
      {
-      "k": "cur.juz_amma",
-      "t": "Juz ’Amma"
+      "ar": "القرآن والتفسير",
+      "head": {
+       "k": "cur.quran_tafseer",
+       "t": "Qur’an & Tafseer"
+      },
+      "items": [
+       {
+        "k": "cur.memorising_short_surahs",
+        "t": "Memorising Short Surahs"
+       },
+       {
+        "k": "cur.understanding_short_surahs",
+        "t": "Understanding Short Surahs"
+       }
+      ]
      },
      {
-      "k": "cur.quran",
-      "t": "Qur’an"
-     }
-    ]
-   },
-   {
-    "type": "p",
-    "t": "الدراسات الإسلامية"
-   },
-   {
-    "type": "sub",
-    "k": "cur.islamic_studies",
-    "t": "Islamic Studies"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
-    "items": [
-     {
-      "k": "cur.iman",
-      "t": "Iman"
-     },
-     {
-      "k": "cur.fiqh",
-      "t": "Fiqh"
-     },
-     {
-      "k": "cur.seerah",
-      "t": "Seerah"
-     },
-     {
-      "k": "cur.aqaid",
-      "t": "Aqaid"
-     },
-     {
-      "k": "cur.hadith",
-      "t": "Hadith"
-     }
-    ]
-   },
-   {
-    "type": "p",
-    "t": "القرآن والتفسير"
-   },
-   {
-    "type": "sub",
-    "k": "cur.quran_tafseer",
-    "t": "Qur’an & Tafseer"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
-    "items": [
-     {
-      "k": "cur.memorising_short_surahs",
-      "t": "Memorising Short Surahs"
-     },
-     {
-      "k": "cur.understanding_short_surahs",
-      "t": "Understanding Short Surahs"
-     }
-    ]
-   },
-   {
-    "type": "p",
-    "t": "الحفظ"
-   },
-   {
-    "type": "sub",
-    "k": "cur.memorisation",
-    "t": "Memorisation"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
-    "items": [
-     {
-      "k": "cur.an_nasihah_surah_dua",
-      "t": "An Nasihah Surah & Dua"
+      "ar": "الحفظ",
+      "head": {
+       "k": "cur.memorisation",
+       "t": "Memorisation"
+      },
+      "items": [
+       {
+        "k": "cur.an_nasihah_surah_dua",
+        "t": "An Nasihah Surah & Dua"
+       }
+      ]
      }
     ]
    },

@@ -13,7 +13,7 @@ import { C, F, R } from "./theme";
 import SHEETS from "./data/sheets.json";
 import { useApp } from "./store";
 import {
-  Screen, Hero, Heading, Card, P, Note, Sub, DL, KV, Chips, Ticks, Warn, Notice,
+  Screen, Hero, Heading, Card, P, Note, Sub, DL, KV, Chips, Ticks, Curriculum, Warn, Notice,
   Callout, CTA, Bank, Social, Foot, RowGroup, NavRow, open, Urgent, Rules, Rich, Call, Facts, MenuRow, Advisory, Items, Help, partly } from "./ui";
 
 /* The web app's internal links were element ids, because everything lived on
@@ -65,6 +65,7 @@ function Block({ b, nav, inCard }) {
     case "notice":  return <Notice>{tx(b)}</Notice>;
     case "chips":   return <Chips items={b.items} />;
     case "ticks":   return <Ticks items={b.items} ordered={b.ordered} />;
+    case "curriculum": return <Curriculum groups={b.groups} />;
     case "dl":      return <DL items={b.items} kind={b.kind} />;
     case "bank":    return <Bank items={b.items} />;
     case "social":  return <Social items={b.items} />;

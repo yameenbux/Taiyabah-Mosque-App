@@ -944,6 +944,64 @@ export function Chips({ items }) {
   );
 }
 
+/* The madrasah curriculum, set as one document.
+ *
+ * The web settled this screen after two false starts — gold pills (which read
+ * as filters you tap) and one card per subject (which spent 51px of screen on
+ * the word "Fiqh") — on a single surface of hairline-divided sections, each a
+ * discipline's Arabic name over its English heading over its subjects. The app
+ * was drawing the same content as the generic tick list: a full-width ticked
+ * row for every short word, four headings deep, a long sparse scroll.
+ *
+ * This is the document the web intends, using the room a phone has that a
+ * narrow web column did not: the subjects run in TWO columns, filled down then
+ * across, so the whole curriculum stands on one screen. No ticks — a subject
+ * list is not a checklist — just a small gold mark to anchor each line, under
+ * the short gold rule the web hangs beneath every heading. The Arabic name is
+ * hidden when the app itself is in Arabic, where it would only echo the
+ * heading, exactly as the website's :root[lang="ar"] rule hides it. */
+export function Curriculum({ groups = [] }) {
+  const { fs, tx, lang, rtl } = useApp();
+  const showAr = lang !== "ar";
+  const align = rtl ? "right" : "left";
+  return (
+    <Card pad={0} gap={0} style={{ paddingHorizontal: 18 }}>
+      {(groups || []).map((g, gi) => {
+        const items = g.items || [];
+        const half = Math.ceil(items.length / 2);
+        const cols = items.length > 1 ? [items.slice(0, half), items.slice(half)] : [items];
+        return (
+          <View key={gi} style={{ paddingVertical: 17,
+                                  borderTopWidth: gi ? 1 : 0, borderTopColor: C.line }}>
+            {showAr && !!g.ar && (
+              <Text accessibilityLanguage="ar" style={{ fontFamily: F.arabic, fontSize: fs(14.5),
+                             color: C.gold, lineHeight: fs(22), textAlign: align }}>{g.ar}</Text>)}
+            {!!g.head && (
+              <Text style={{ fontFamily: F.display, fontSize: fs(16.5), fontWeight: "600", color: C.ink,
+                             lineHeight: fs(22), marginTop: showAr && g.ar ? 2 : 0, textAlign: align }}>
+                {tx(g.head)}</Text>)}
+            <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: C.gold,
+                           opacity: 0.7, marginTop: 10, alignSelf: rtl ? "flex-end" : "flex-start" }} />
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 16, marginTop: 13 }}>
+              {cols.map((col, ci) => (
+                <View key={ci} style={{ flex: 1, gap: 9 }}>
+                  {col.map((it, ii) => (
+                    <View key={ii} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8,
+                                            alignItems: "flex-start" }}>
+                      <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.gold,
+                                     opacity: 0.85, marginTop: fs(8) }} />
+                      <Text style={{ flex: 1, fontFamily: F.sans, fontSize: fs(13.5), color: C.ink,
+                                     lineHeight: fs(19), textAlign: align }}>{tx(it)}</Text>
+                    </View>))}
+                </View>))}
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
 export function Ticks({ items, ordered }) {
   const { fs, rtl, tx } = useApp();
   return (

@@ -258,6 +258,31 @@ const out = await page.evaluate(ids => {
         if (items.length) { blocks.push(node("facts", { items })); continue; }
       }
 
+      /* the madrasah curriculum — ONE document, not twelve blocks -----------
+       *
+       * The website sets this as a single surface: four sections divided by
+       * hairlines, each a discipline's Arabic name over its English heading
+       * over its subjects. Walked generically it came apart into a p + sub +
+       * ticks for every group — twelve loose blocks the app then drew as a
+       * sparse checklist, one short word ("Fiqh") to a full-width ticked row.
+       * Kept whole here, the app can set it as the web does: one card, the
+       * subjects in two tight columns rather than a column of lonely ticks.
+       * The Arabic name travels as plain text (it carries no key — the site
+       * hides it when the app itself is in Arabic, where it only repeats the
+       * heading); every subject keeps its data-i18n key, so the packs hold. */
+      if (has(c, "cu-doc")) {
+        const groups = [...c.querySelectorAll(":scope > .cu-g")].map(g => {
+          const arEl = g.querySelector(".cu-ar");
+          const headEl = g.querySelector(".cu-t");
+          return {
+            ...(arEl && txt(arEl) ? { ar: txt(arEl) } : {}),
+            ...(headEl ? { head: str(headEl) } : {}),
+            items: [...g.querySelectorAll(".cu-l > li")].map(str).filter(x => x.t),
+          };
+        }).filter(g => g.items.length || g.head);
+        if (groups.length) { blocks.push(node("curriculum", { groups })); continue; }
+      }
+
       if (has(c, "card")) {
         const inner = [];
         /* a plain list-of-divs card, e.g. the founders */
