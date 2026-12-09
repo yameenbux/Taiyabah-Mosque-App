@@ -92,6 +92,21 @@ const contentAt = (now) => {
     map[`tw_r${i}_name`] = today[i]?.name ?? "";
     map[`tw_r${i}_time`] = today[i] ? pretty(today[i].hhmm) : "";
   }
+  /* The wide layout's six-column strip (tw_c*), filled the way the provider's
+     fillStrip() does: the begins on top, the jamāʿah below, Sunrise's jamāʿah a
+     dash, and Friday's Zuhr column showing the first Jumuʿah sitting — so the
+     preview stops rendering the wide widget as an empty band. */
+  const bKeys = ["fajr", "sunrise", "zuhr", "asr", "maghrib", "isha"];
+  const jKeys = ["fajr", null, "zuhr", "asr", "maghrib", "isha"];
+  const cName = ["Fajr", "Sunrise", "Zuhr", "Asr", "Maghrib", "Isha"];
+  for (let i = 0; i < 6; i++) {
+    map[`tw_c${i}_name`] = cName[i];
+    map[`tw_c${i}_begin`] = (rec.begins && rec.begins[bKeys[i]]) || "";
+    let jm = "";
+    if (jKeys[i] === "zuhr" && rec.jummah && rec.jummah.first) jm = rec.jummah.first;
+    else if (jKeys[i] && rec.jamaat && rec.jamaat[jKeys[i]]) jm = rec.jamaat[jKeys[i]];
+    map[`tw_c${i}_jam`] = jKeys[i] ? (jm || "—") : "—";
+  }
   return { map, hidden: new Set(Array.from({ length: 6 }, (_, i) => i).filter((i) => !today[i])
                                    .flatMap((i) => [`tw_r${i}_name`, `tw_r${i}_time`])) };
 };
