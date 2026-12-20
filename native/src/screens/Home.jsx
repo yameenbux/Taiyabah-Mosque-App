@@ -20,7 +20,7 @@ import { useReduceMotion, Appear, GrowBar, SPRING, EASE } from "../motion";
 import { Screen, Girih, Press, Rich, TopBar, PageFoot, open, tap } from "../ui";
 import { PrayerIcon } from "../prayer-icons";
 import { LINKS as GIVING_LINKS } from "./Donate";
-import { dayFor, nextJamaah, pretty, nowLondon, isJumuah, nameFor, NAMES, ORDER } from "../prayer";
+import { dayFor, nextJamaah, pretty, nowLondon, isJumuah, nameFor, hijriNow, NAMES, ORDER } from "../prayer";
 import { shortDate, hijri } from "../dates";
 import { dayRecord, allDays, onTimetable } from "../timetable";
 
@@ -333,7 +333,10 @@ export default function Home({ navigation }) {
                        paddingHorizontal: 12, paddingVertical: 6, marginTop: 12 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.goldBright }} />
           <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: "#D0BFCA" }}>
-            {shortDate(t, now)}{day ? ` · ${hijri(t, day.hijri)}` : ""}</Text>
+            {/* The Gregorian date is `now`'s; the Hijri date comes from
+                hijriNow(), which rolls to the next day once Maghrib has entered
+                — the Islamic day turns over at sunset, not midnight. */}
+            {shortDate(t, now)}{(h => h ? ` · ${hijri(t, h)}` : "")(hijriNow(now))}</Text>
         </View>
 
         {!!ramadan && (

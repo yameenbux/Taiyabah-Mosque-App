@@ -98,6 +98,35 @@ export function dayFor(date = nowLondon()) {
   return dayRecord(iso(date));
 }
 
+/* The Islamic date right now — which is NOT the same question as "which
+ * Gregorian day is it".
+ *
+ * The Hijri day turns over at sunset, not midnight: once Maghrib has entered,
+ * the date is already the next day's, while the Gregorian date holds until
+ * 00:00. The congregation asked for this directly — a notice posted "after
+ * ʿIshāʾ tonight" belongs to tomorrow's Hijri date, and showing today's until
+ * midnight reads as a day behind.
+ *
+ * The published timetable lists each Gregorian row's Hijri date for THAT day's
+ * daytime (5 Oct → 24 Rabī al-Thānī, 6 Oct → 25), so after today's Maghrib the
+ * current Hijri date is simply the next row's string — no second calculation
+ * that could drift from the printed calendar. Before Maghrib, and whenever the
+ * next day is off the end of the timetable, it is today's row unchanged.
+ *
+ * This is for the LIVE date only. A screen browsing a chosen day still wants
+ * that day's printed Hijri date as it stands, so it reads `.hijri` directly. */
+export function hijriNow(now = nowLondon()) {
+  const today = dayFor(now);
+  if (!today) return "";
+  const mg = today.begins && today.begins.maghrib;
+  if (mg && (now.getHours() * 60 + now.getMinutes()) >= mins(mg)) {
+    const t = new Date(now); t.setDate(t.getDate() + 1);
+    const tom = dayFor(t);
+    if (tom && tom.hijri) return tom.hijri;
+  }
+  return today.hijri || "";
+}
+
 /* The years the app can actually answer for, so a screen with no times for
  * today can say WHICH years it has rather than just failing. */
 export { yearsHeld };

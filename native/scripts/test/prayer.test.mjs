@@ -9,7 +9,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nowLondon, londonInstant, pretty, nextJamaah, dayFor } from "../../src/prayer.js";
+import { nowLondon, londonInstant, pretty, nextJamaah, dayFor, hijriNow } from "../../src/prayer.js";
 
 /* 5 October 2026 is a Monday; the bundled timetable has Zuhr jamāʿah at 13:45
  * and Asr at 17:30, which is what the app showed in every comparison. */
@@ -82,6 +82,40 @@ test("nowLondon returns London's wall clock", () => {
   const real = new Date("2026-07-01T10:00:00.000Z");   // BST: London is 11:00
   const l = nowLondon(real);
   assert.equal(l.getHours(), 11);
+});
+
+/* ---- the Hijri date turns over at sunset, not midnight ------------------- *
+ * 5 Oct 2026 is "24 Rabi al-Thani" by day; Maghrib enters at 18:42, after
+ * which it is 25 Rabi al-Thani — the next row's printed value. 6 Oct is
+ * "25 Rabi al-Thani". These check the live Hijri date follows the masjid's
+ * printed calendar and the sunset rule, not the Gregorian midnight. */
+test("the Hijri date is today's before Maghrib", () => {
+  assert.equal(hijriNow(new Date(2026, 9, 5, 12, 0, 0)), "24 Rabi al-Thani 1448 AH");
+  /* One minute before Maghrib (18:42) it has not turned yet. */
+  assert.equal(hijriNow(new Date(2026, 9, 5, 18, 41, 0)), "24 Rabi al-Thani 1448 AH");
+});
+
+test("the Hijri date rolls to the next day once Maghrib has entered", () => {
+  /* At Maghrib and after, it is the next row's date — 25 Rabi al-Thani —
+     while the Gregorian day is still 5 October. */
+  assert.equal(hijriNow(new Date(2026, 9, 5, 18, 42, 0)), "25 Rabi al-Thani 1448 AH");
+  assert.equal(hijriNow(new Date(2026, 9, 5, 22, 0, 0)), "25 Rabi al-Thani 1448 AH");
+  /* And it matches what 6 October shows by day, so the two never disagree. */
+  assert.equal(hijriNow(new Date(2026, 9, 6, 12, 0, 0)), "25 Rabi al-Thani 1448 AH");
+});
+
+test("after Maghrib on the last held day it does not invent a Hijri date", () => {
+  /* 31 Dec 2027 is the last day the bundle holds. After Maghrib the next row
+     is off the end of the timetable, so rather than guess, it stays on the
+     day's own printed Hijri date. */
+  const d = dayFor(new Date(2027, 11, 31, 12, 0, 0));
+  const mg = d.begins.maghrib.split(":").map(Number);
+  const after = new Date(2027, 11, 31, mg[0], mg[1] + 1, 0);
+  assert.equal(hijriNow(after), d.hijri);
+});
+
+test("hijriNow is empty off the timetable, so the line simply omits it", () => {
+  assert.equal(hijriNow(new Date(2028, 0, 1, 12, 0, 0)), "");
 });
 
 /* ---- the year the timetable runs out ------------------------------------ *
