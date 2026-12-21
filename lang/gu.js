@@ -16,10 +16,11 @@ window.LANG_PACK = {
  "name": "ગુજરાતી",
  "nameEn": "Gujarati",
  "dir": "ltr",
- "version": "606f13888787",
+ "version": "7156a438c223",
  "strings": {
   "menu.settings": "સેટિંગ્સ",
   "menu.resources": "સંસાધનો",
+  "menu.vacancies": "ખાલી જગ્યાઓ",
   "menu.timetable": "સંપૂર્ણ નમાઝ સમયપત્રક",
   "menu.zakat": "ઝકાત કેલ્ક્યુલેટર",
   "menu.about": "અમારા વિશે",
