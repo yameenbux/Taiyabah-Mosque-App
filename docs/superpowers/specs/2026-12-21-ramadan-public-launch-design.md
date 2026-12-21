@@ -140,8 +140,14 @@ night**. Confirmed plan, pages from the bundled muṣḥaf (848pp):
   **20 places** (configurable in content).
 - **Email:** on a successful booking the function posts to `notify` (Resend),
   sending a **Taiyabah‑branded** confirmation (new template in
-  `supabase/functions/notify/messages.ts`, the `db/181` receipt pattern). The
-  office also sees bookings through the admin side.
+  `supabase/functions/notify/messages.ts`, the `db/181` receipt pattern).
+  **All booking emails route through `bookings@taiyabahmosque.co.uk`**: it is the
+  **Reply‑To** on the booker's confirmation, and a **copy of every booking** is
+  sent to that office inbox so the committee has the full list. The **From**
+  address uses a Resend‑verified sending domain (if `taiyabahmosque.co.uk` is
+  verified, send From `bookings@taiyabahmosque.co.uk`; otherwise send From the
+  verified domain with Reply‑To set to it). The office also sees bookings on the
+  admin side.
 - **App form (`Ramadan.jsx`):** add a required **email** field (currently
   name/phone only). Keep brothers‑only. On success show:
   > *"Your place is reserved for iʿtikāf this Ramadan. Please check your email —
@@ -214,7 +220,7 @@ Until supplied, each shows "To be confirmed" and never a fake value:
 > facilities, sleeping area, …]*
 >
 > If you can no longer attend, please let us know so your place can be offered
-> to someone else: **support@ysbdesigns.uk**.
+> to someone else: **bookings@taiyabahmosque.co.uk**.
 >
 > Jazāk Allāhu khayran,
 > **Taiyabah Masjid · Bolton Central Islamic Society**
