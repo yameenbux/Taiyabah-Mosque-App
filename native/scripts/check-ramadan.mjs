@@ -173,15 +173,26 @@ for (const [field, expr] of FIELDS) {
   ok(`the app draws ${field}`,     screen.includes(expr) || screen.includes(expr.replace(/^(fitrana|eid|lastTen)\./, "RAMADAN.$1.")));
 }
 
-/* And nothing is in there that nobody draws. */
+/* And nothing is in there that nobody draws — EXCEPT the recitation plan,
+   which is CONSUMED, not drawn. Its pages are turned into tonight's reading by
+   ramadan.js (recitationForNight) and the screen shows the derived page range
+   and juz label, not the raw reach numbers. So it is asserted to be consumed
+   rather than printed, and exempt from the "drawn literally" walk below. */
+ok("ramadan.js consumes the recitation plan", /recitation\s*&&\s*recitation\.reach|recitation\.reach/.test(logic),
+   "ramadan.js does not read recitation.reach — the plan would be dead data");
+ok("the app screen shows the recitation's pages", /firstPage|lastPage/.test(screen),
+   "the screen does not draw the page range the plan computes");
+
 const drawn = new Set(FIELDS.map(([f]) => f));
+const EXEMPT = /^recitation(\.|$)/;   // consumed by logic, asserted above
 const keys = (v, at_) => {
   if (Array.isArray(v)) return v.length ? keys(v[0], `${at_}[]`) : [];
   if (v && typeof v === "object") return Object.keys(v).flatMap(k => keys(v[k], `${at_}.${k}`));
   return [at_];
 };
 for (const k of keys(RAM, "").map(k => k.replace(/^\./, "")))
-  ok(`${k} is drawn somewhere`, drawn.has(k), "it is in content.js and on no screen");
+  if (!EXEMPT.test(k))
+    ok(`${k} is drawn somewhere`, drawn.has(k), "it is in content.js and on no screen");
 
 /* A null has to reach the screen as the masjid's own words, not as a blank
    and never as a number. Both platforms spell it the same way. */

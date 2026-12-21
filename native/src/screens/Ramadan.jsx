@@ -66,6 +66,23 @@ function juzPages(juz) {
   return { from: +jp[juz], to: jp[juz + 1] ? +jp[juz + 1] - 1 : MUSHAF.pages };
 }
 
+/* Which juz a muṣḥaf page sits in, and a label for a night's page span. The
+   recitation is front-loaded (~1¼ juz a night), so a night can straddle two
+   juz: the label reads "Juz 25" for a clean night and "Juz 1–2" where it
+   spans. Pages come from the committee's recitation plan (ramadan.js), not from
+   the night number. */
+function juzAtPage(p) {
+  const jp = MUSHAF.juzPage || {};
+  let j = 1;
+  for (let k = 1; k <= 30; k++) { if (jp[k] != null && p >= +jp[k]) j = k; else break; }
+  return j;
+}
+function juzLabel(from, to) {
+  if (from == null || to == null) return null;
+  const a = juzAtPage(from), b = juzAtPage(to);
+  return a === b ? `Juz ${a}` : `Juz ${a}\u2013${b}`;
+}
+
 /* .rm-row: the label left in soft ink, the figure right at 600, a hairline
    between. `sub` is the quiet line under the figure — the leader's role, the
    bayaan's subject, the Eid venue — fields the committee fills in, which a
@@ -173,42 +190,60 @@ const AHEAD = 4;
 /* Where the month has got to in the Qurʼan. */
 function Progress({ st, onRead }) {
   const { t, fs, rtl } = useApp();
-  const pages = juzPages(st.juz);
+  const tn = st.tonight;
+  const from = tn.firstPage, to = tn.lastPage;
+  const jl = juzLabel(from, to);
+  const totalPages = MUSHAF.pages || 848;
+  /* Page-based progress toward the khatm, not night/30: the month completes on
+     the 27th, so the bar fills to there. */
+  const frac = tn.postKhatm || tn.khatm ? 1 : (to ? Math.min(1, to / totalPages) : st.night / st.total);
+  const toKhatm = st.khatmNight ? st.khatmNight - st.night : st.nightsToEid;
+  const tbc = t("ramadan.to_be_confirmed", "To be confirmed");
+
+  const heading = tn.khatm
+    ? t("ramadan.khatm_tonight", "The Qurʼan is completed tonight")
+    : tn.postKhatm
+      ? t("ramadan.khatm_done", "The Qurʼan has been completed")
+      : t("ramadan.tonights_juz", "Tonight’s juz");
+  const sub = tn.postKhatm
+    ? t("ramadan.completed_on_the_khatm", "Completed on the 27th night — the khatm")
+    : (jl ? jl + (from && to ? " · " + t("ramadan.pages_a_b", "pages {a}–{b}")
+         .replace("{a}", String(from)).replace("{b}", String(to)) : "")
+          : tbc);
+
   return (
     <Card>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: fs(14), color: C.ink,
+          <Text style={{ fontFamily: F.sansSemi, fontSize: fs(14), color: tn.khatm ? C.goldInk : C.ink,
                          textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.tonights_juz", "Tonight’s juz")}
+            {heading}
           </Text>
           <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: C.muted, marginTop: 2,
                          textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(st.juz))
-              + (pages ? " · " + t("ramadan.pages_a_b", "pages {a}–{b}")
-                   .replace("{a}", String(pages.from)).replace("{b}", String(pages.to)) : "")}
+            {sub}
           </Text>
         </View>
-        <Press onPress={() => { tap(); onRead(pages && pages.from); }}
-               style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
-                        paddingHorizontal: 13, paddingVertical: 7 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
-            {t("ramadan.read_it", "Read it")}
-          </Text>
-        </Press>
+        {!tn.postKhatm && !!from && (
+          <Press onPress={() => { tap(); onRead(from); }}
+                 style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
+                          paddingHorizontal: 13, paddingVertical: 7 }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
+              {t("ramadan.read_it", "Read it")}
+            </Text>
+          </Press>)}
       </View>
-      <View style={{ height: 7, borderRadius: R.pill, backgroundColor: C.line, overflow: "hidden" }}>
-        <View style={{ width: `${(st.night / st.total * 100).toFixed(1)}%`, height: 7,
+      <View style={{ height: 7, borderRadius: R.pill, backgroundColor: C.line, overflow: "hidden", marginTop: 12 }}>
+        <View style={{ width: `${(frac * 100).toFixed(1)}%`, height: 7,
                        borderRadius: R.pill, backgroundColor: C.brand700 }} />
       </View>
-      <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between", gap: 8 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(11), color: C.muted }}>
-          {t("ramadan.juz_n_of_m", "Juz {n} of {m}")
-            .replace("{n}", String(st.juz)).replace("{m}", String(Math.min(st.total, 30)))}
+          {tn.khatm || tn.postKhatm ? t("ramadan.quran_complete", "Qurʼan complete") : (jl || "")}
         </Text>
         <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: C.muted }}>
-          {st.nightsToEid > 0
-            ? t("ramadan.n_nights_to_go", "{n} nights to go").replace("{n}", String(st.nightsToEid))
+          {toKhatm > 0
+            ? t("ramadan.n_nights_to_khatm", "{n} nights to the khatm").replace("{n}", String(toKhatm))
             : t("ramadan.the_last_night", "The last night")}
         </Text>
       </View>
@@ -331,10 +366,10 @@ function Tiles({ onTimes, onShare, onZakat }) {
 /* One night: its number and date, its juz and pages, and a way in. */
 function NightRow({ n, now, onRead }) {
   const { t, fs, rtl } = useApp();
-  const pages = juzPages(n.juz);
+  const jl = juzLabel(n.firstPage, n.lastPage);
   const d = new Date(n.iso + "T12:00:00");
   return (
-    <Press onPress={() => { tap(); onRead(pages && pages.from); }}
+    <Press onPress={() => { tap(); onRead(n.firstPage); }}
            style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11,
                     paddingVertical: 11, paddingHorizontal: 14,
                     backgroundColor: now ? C.tintPlum : "transparent" }}>
@@ -349,13 +384,15 @@ function NightRow({ n, now, onRead }) {
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(13.5), color: C.ink,
                        textAlign: rtl ? "right" : "left" }}>
-          {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(n.juz))}
+          {n.khatm ? t("ramadan.khatm_short", "Juz 30 · khatm")
+            : n.postKhatm ? t("ramadan.quran_complete", "Qurʼan complete")
+            : (jl || t("ramadan.to_be_confirmed", "To be confirmed"))}
         </Text>
-        {!!pages && (
+        {!!n.firstPage && !n.postKhatm && (
           <Text style={{ fontFamily: F.sans, fontSize: fs(11.5), color: C.muted, marginTop: 2,
                          textAlign: rtl ? "right" : "left" }}>
             {t("ramadan.pages_a_b", "pages {a}–{b}")
-              .replace("{a}", String(pages.from)).replace("{b}", String(pages.to))}
+              .replace("{a}", String(n.firstPage)).replace("{b}", String(n.lastPage))}
           </Text>)}
       </View>
       <View style={{ borderRadius: R.pill, paddingHorizontal: now ? 13 : 12,
@@ -404,7 +441,10 @@ function Nights({ st, onRead }) {
               <Text style={{ fontFamily: F.sans, fontSize: fs(11.5), color: C.muted, marginTop: 2,
                              textAlign: rtl ? "right" : "left" }}>
                 {t("ramadan.juz_a_to_b_look_back", "Juz {a} to {b} · tap to look back")
-                  .replace("{a}", "1").replace("{b}", String(behind.length))}
+                  .replace("{a}", "1")
+                  .replace("{b}", String(
+                    (behind.length && behind[behind.length - 1].lastPage)
+                      ? juzAtPage(behind[behind.length - 1].lastPage) : behind.length))}
               </Text>
             </View>
             <Ionicons name="chevron-down" size={16} color={C.muted} />
@@ -577,7 +617,6 @@ function Month({ access, now, navigation }) {
   const iso = st ? st.tonight.iso : null;
   const tm = iso ? ramTimes(iso, days) : {};
   const tbc = t("ramadan.to_be_confirmed", "To be confirmed");
-  const pages = st ? juzPages(st.juz) : null;
   const align = rtl ? "right" : "left";
 
   /* "3 hr 12 min", and nothing at all once Maghrib has gone. */
@@ -710,7 +749,9 @@ function Month({ access, now, navigation }) {
         {/* ---- tonight ---- */}
         {!!st && (
           <View>
-            <Heading tag={t("ramadan.juz_n", "Juz {n}").replace("{n}", String(st.juz))}>
+            <Heading tag={st.tonight.khatm ? t("ramadan.khatm_short", "Juz 30 · khatm")
+                           : (juzLabel(st.tonight.firstPage, st.tonight.lastPage)
+                              || t("ramadan.tonight", "Tonight"))}>
               {t("ramadan.tonight", "Tonight")}
             </Heading>
             {/* The juz used to be a second row here and again, by name, on
@@ -907,7 +948,7 @@ export default function Ramadan({ navigation }) {
     return () => clearInterval(id);
   }, []);
 
-  const access = useMemo(() => ramadanAccess(now, allDays()), [now]);
+  const access = useMemo(() => ramadanAccess(now, allDays(), RAMADAN.recitation), [now]);
 
   const view = useMemo(() => {
     const days = allDays();

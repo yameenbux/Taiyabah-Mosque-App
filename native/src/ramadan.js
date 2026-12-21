@@ -80,21 +80,80 @@ function monthDays(days, year) {
     .sort();
 }
 
+/* ---- the recitation plan, read from the masjid's own data --------------- *
+ *
+ * NOT ONE JUZ A NIGHT. The masjid reads about 1¼ juz a night so the Qur'an is
+ * completed — the khatm — on the 27th, an odd night and the likeliest Laylat
+ * al-Qadr, rather than on the 30th. The plan is the committee's own
+ * (`recitation` in ramadan/content.js): `reach` is the muṣḥaf page the
+ * recitation REACHES by the end of each pinned night; nights left unpinned are
+ * filled evenly between their neighbours, so the committee pins only what the
+ * ḥuffāẓ actually fix. Everything here is arithmetic on page numbers — the juz
+ * LABEL is the screen's job, from mushaf.json — so this file still imports
+ * nothing and the tests run it under plain Node.
+ */
+export function reachByNight(recitation) {
+  if (!recitation || !recitation.reach) return null;
+  const pinned = recitation.reach;
+  const nights = Object.keys(pinned).map(Number);
+  const khatm = recitation.khatmNight || (nights.length ? Math.max(...nights) : 0);
+  if (!khatm) return null;
+
+  const end = new Array(khatm + 1).fill(null);
+  end[0] = 0;
+  for (let n = 1; n <= khatm; n++) {
+    const v = pinned[n] != null ? pinned[n] : pinned[String(n)];
+    if (v != null) end[n] = Number(v);
+  }
+  if (end[khatm] == null && recitation.totalPages) end[khatm] = Number(recitation.totalPages);
+
+  /* Fill each run of unpinned nights evenly between the known pages either
+     side of it (night 0 is page 0, the khatm is the last page). */
+  let i = 1;
+  while (i <= khatm) {
+    if (end[i] != null) { i++; continue; }
+    let j = i;
+    while (j <= khatm && end[j] == null) j++;
+    const lo = end[i - 1], hi = end[j], span = j - (i - 1);
+    for (let k = i; k < j; k++) end[k] = Math.round(lo + ((hi - lo) * (k - (i - 1))) / span);
+    i = j;
+  }
+  return { end, khatm };
+}
+
+/* Tonight's reading: the page range recited, whether it is the khatm, and
+   whether the khatm is already behind us. Pages are null with no plan, or on a
+   night past the khatm (the Qur'an is already completed). */
+export function recitationForNight(night, recitation) {
+  const r = reachByNight(recitation);
+  if (!r) return { firstPage: null, lastPage: null, khatm: false, postKhatm: false };
+  if (night > r.khatm) return { firstPage: null, lastPage: null, khatm: false, postKhatm: true };
+  return {
+    firstPage: (r.end[night - 1] || 0) + 1,
+    lastPage: r.end[night],
+    khatm: night === r.khatm,
+    postKhatm: false,
+  };
+}
+
 /**
  * The whole picture for a moment in Ramadan, or null outside it.
  *
  *   night        which night is being prayed, 1-based
  *   total        how many days this Ramadan has, counted from the timetable
  *   year         the hijri year it belongs to, for the screen to name
- *   juz          the juz for tonight, never above 30
+ *   khatmNight   the night the Qur'an is completed (from the plan), or null
  *   lastTen      is tonight one of the last ten
  *   odd          is tonight an odd night (only meaningful in the last ten)
  *   nightsToEid  how many nights are left after tonight
  *   past         the nights already kept, oldest first
- *   tonight      { night, iso, juz }
+ *   tonight      { night, iso, firstPage, lastPage, khatm, postKhatm }
  *   ahead        the nights still to come
+ *
+ * `recitation` is the committee's plan (ramadan/content.js). Without it the
+ * nights still carry their date and number; only the pages are absent.
  */
-export function ramadanState(now, days) {
+export function ramadanState(now, days, recitation) {
   const iso = activeDate(now, days);
   const rec = days && days[iso];
   const h = hijriOf(rec);
@@ -105,13 +164,14 @@ export function ramadanState(now, days) {
   if (!total) return null;
 
   const night = h.day;
-  const entry = n => ({ night: n, iso: month[n - 1] || null, juz: Math.min(n, 30) });
+  const r = reachByNight(recitation);
+  const entry = n => ({ night: n, iso: month[n - 1] || null, ...recitationForNight(n, recitation) });
 
   return {
     night,
     total,
     year: h.year,
-    juz: Math.min(night, 30),
+    khatmNight: r ? r.khatm : null,
     lastTen: night > total - 10,
     odd: night % 2 === 1,
     nightsToEid: total - night,
@@ -234,14 +294,14 @@ export function nextFirstNight(now, days) {
  * moment the moon is sighted; nothing here produces it, because by then the
  * section has been open for ten days.
  */
-export function ramadanAccess(now, days) {
-  const state = ramadanState(now, days);
+export function ramadanAccess(now, days, recitation) {
+  const state = ramadanState(now, days, recitation);
   if (state) return { open: true, state };
 
   /* Just past the end: Eid and the fitrana deadline are still wanted. */
   for (let back = 1; back <= OPEN_DAYS_AFTER; back++) {
     const then = new Date(now.getTime() - back * DAY);
-    const was = ramadanState(then, days);
+    const was = ramadanState(then, days, recitation);
     if (was && was.night === was.total) return { open: true, state: was, trailing: true };
   }
 

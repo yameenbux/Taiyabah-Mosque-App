@@ -18,7 +18,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { ramadanState, activeDate, hijriOf, isRamadanMonth } from "../../src/ramadan.js";
+import { ramadanState, activeDate, hijriOf, isRamadanMonth,
+         recitationForNight } from "../../src/ramadan.js";
 
 const DAYS = JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, "../../src/data/timetable-2026.json"), "utf8")
@@ -120,10 +121,69 @@ test("the odd nights of the last ten are 21, 23, 25, 27 and 29", () => {
   assert.deepEqual(odd, [21, 23, 25, 27, 29]);
 });
 
-test("the juz follows the night and never goes past 30", () => {
-  assert.equal(ramadanState(at(FIRST, 12, 0), DAYS).juz, 1);
-  assert.equal(ramadanState(at("2026-03-13", 12, 0), DAYS).juz, 24);
-  assert.equal(ramadanState(at("2026-03-19", 12, 0), DAYS).juz, 30);
+/* ---- the recitation plan: front-loaded, khatm on the 27th -------------- *
+ * The masjid reads ~1¼ juz a night so the Qur'an is completed on the 27th —
+ * an odd night, the likeliest Laylat al-Qadr — NOT one juz per night to night
+ * 30. The plan is masjid-owned data (content.js `recitation`); ramadan.js does
+ * the page arithmetic and the screen derives the juz label from the muṣḥaf.
+ * This is the 13-line Indo-Pak muṣḥaf the app bundles: 848 pages, juz 24 ends
+ * at page 666, juz 30 is pages 819–848. */
+const RECITE = {
+  totalPages: 848, khatmNight: 27,
+  reach: { 20: 666, 21: 696, 22: 726, 23: 756, 24: 786, 25: 818, 26: 833, 27: 848 },
+};
+
+test("the recitation finishes juz 24 by night 20 and completes on the 27th", () => {
+  assert.equal(recitationForNight(20, RECITE).lastPage, 666);
+  assert.equal(recitationForNight(21, RECITE).firstPage, 667);
+  assert.equal(recitationForNight(21, RECITE).lastPage, 696);   // juz 25
+  assert.equal(recitationForNight(25, RECITE).lastPage, 818);   // juz 29
+  assert.equal(recitationForNight(26, RECITE).firstPage, 819);  // juz 30, first half
+  assert.equal(recitationForNight(27, RECITE).lastPage, 848);   // khatm
+  assert.equal(recitationForNight(27, RECITE).khatm, true);
+  assert.equal(recitationForNight(26, RECITE).khatm, false);
+});
+
+test("nights 1–20 are filled evenly, contiguous and monotonic up to page 666", () => {
+  let prev = 0;
+  for (let n = 1; n <= 20; n++) {
+    const r = recitationForNight(n, RECITE);
+    assert.equal(r.firstPage, prev + 1, `night ${n} starts right after the last`);
+    assert.ok(r.lastPage >= r.firstPage, `night ${n} reads at least a page`);
+    prev = r.lastPage;
+  }
+  assert.equal(prev, 666, "night 20 ends exactly where juz 24 ends");
+});
+
+test("after the khatm there is no new recitation", () => {
+  assert.equal(recitationForNight(28, RECITE).postKhatm, true);
+  assert.equal(recitationForNight(28, RECITE).firstPage, null);
+});
+
+test("ramadanState carries tonight's pages and flags the khatm night", () => {
+  const days = fixture("2027-02-08", 30, 1448);
+  const isoFor = n => {
+    const d = new Date(2027, 1, 8 + (n - 1));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const s21 = ramadanState(at(isoFor(21), 12, 0), days, RECITE);
+  assert.equal(s21.tonight.firstPage, 667);
+  assert.equal(s21.tonight.lastPage, 696);
+  assert.equal(s21.tonight.khatm, false);
+
+  const s27 = ramadanState(at(isoFor(27), 12, 0), days, RECITE);
+  assert.equal(s27.tonight.khatm, true);
+  assert.equal(s27.tonight.lastPage, 848);
+  assert.equal(s27.khatmNight, 27);
+
+  const s28 = ramadanState(at(isoFor(28), 12, 0), days, RECITE);
+  assert.equal(s28.tonight.postKhatm, true, "nights after the khatm read nothing new");
+});
+
+test("without a recitation plan the state still works, with pages absent", () => {
+  const s = ramadanState(at(FIRST, 12, 0), DAYS);
+  assert.equal(s.tonight.firstPage, null);
+  assert.equal(s.night, 1);
 });
 
 /* ---- what the bundled year cannot show: FIXTURES, built here ----------- */
