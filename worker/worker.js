@@ -22,6 +22,7 @@
 import { note, flush, due } from "./src/usage.js";
 import { nextFridayAnchor, describeAnchor, fridayCheckoutForm } from "./src/friday.js";
 import { dailyCheckoutForm, monthlyPence } from "./src/daily.js";
+import { foodbankCheckoutForm } from "./src/foodbank.js";
 import { RECORDINGS_BASE, parseRecordings, parseCategories,
          isCategoryPath, categoryName, DEFAULT_CATEGORIES } from "./src/recordings.js";
 
@@ -1474,6 +1475,50 @@ async function handle(request, env) {
       }
 
       return json({ url: out.url, firstCharge: { at: anchor, days: when.days, date: when.date } }, 200, ch);
+    }
+
+    /* FEED BOLTON — a one-off gift to the Taiyabah Masjid Food Bank, in meals.
+     *
+     *   POST /api/donate/foodbank  { meals }  ->  { url }
+     *
+     * The card counts giving in meals at £3 each. No static Payment Link fits
+     * £3/£6/£15, so the amount is minted into a Checkout Session here, exactly
+     * as the Friday and daily routes do — see worker/src/foodbank.js for the
+     * tag and the Gift Aid field. The meal count is not taken on trust: a
+     * caller who posts their own number would set the charge from the client,
+     * so foodbankCheckoutForm() refuses anything but a whole 1..10000. */
+    if (url.pathname === "/api/donate/foodbank" && request.method === "POST") {
+      if (!env.STRIPE_SECRET_KEY)
+        return json({ error: "Food Bank giving is not set up on this server yet." }, 503, ch);
+      if (!limit(`fb:${ip}`, 12, 10 * 60e3))
+        return json({ error: "Too many attempts. Try again in a few minutes." }, 429, ch);
+
+      let body = {};
+      try { body = await request.json(); } catch {}
+
+      const built = foodbankCheckoutForm({
+        meals: body.meals,
+        product: env.STRIPE_DONATION_PRODUCT || null,
+        returnUrl: env.DONATE_RETURN_URL || null,
+      });
+      if (built.error) return json({ error: built.error }, built.status, ch);
+      const form = new URLSearchParams(built.form);
+
+      const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: form,
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.url) {
+        const why = out?.error?.message || `Stripe answered ${res.status}`;
+        return json({ error: "Stripe could not start this donation.", detail: why }, 502, ch);
+      }
+
+      return json({ url: out.url }, 200, ch);
     }
 
     /* MEMBERSHIP — pay this year's fee by card, from inside the app.
