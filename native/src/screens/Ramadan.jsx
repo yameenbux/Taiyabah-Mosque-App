@@ -29,9 +29,11 @@ import Svg, { Path } from "react-native-svg";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Easing, cancelAnimation } from "react-native-reanimated";
 import { useReduceMotion, EASE } from "../motion";
 import { C, F, R } from "../theme";
-import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, tap, open } from "../ui";
+import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, Rich, tap, open } from "../ui";
 import { Field, ErrorBox, Submit, isPhone, isEmail } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
+import { MEAL_PRICE_P, GOAL_MEALS, mealsFunded, goalPct, foodbankBody } from "../ramadan-foodbank";
+import { LINKS } from "./Donate";
 import { useApp } from "../store";
 import { allDays } from "../timetable";
 import { shortDate, dowDay } from "../dates";
@@ -601,6 +603,169 @@ function Booking({ st, open }) {
   );
 }
 
+/* The Worker that mints the Checkout. Same base the Donate screen posts to;
+   kept a literal here rather than imported because Donate does not export it. */
+const SENDER = "https://taiyabah-sender.yameenbux.workers.dev";
+
+/* FEED BOLTON — the community meals goal. A live total of real donations to the
+   Taiyabah Masjid Food Bank, shown as meals funded (£3 each) toward a 2,000-meal
+   goal. The number is read count-only from the DB (ramadan_foodbank_total,
+   db/189) and is aggregate only — no donor data ever reaches this card. Giving
+   in meals goes to the Worker (/api/donate/foodbank); "Other" opens the
+   choose-your-amount donate link tagged to the same fund. */
+function FeedBolton({ nights }) {
+  const { t, fs, rtl } = useApp();
+  const [total, setTotal] = useState(null);   /* { pence, meals } | null */
+  const [busy, setBusy]   = useState(null);    /* the meal count in flight, or "other" */
+  const align = rtl ? "right" : "left";
+
+  useEffect(() => {
+    let live = true;
+    rpc("ramadan_foodbank_total", {}).then(
+      r => { if (live && r && r.ok && r.data) setTotal(r.data); }, () => {});
+    return () => { live = false; };
+  }, []);
+
+  const meals = total ? mealsFunded(total.pence) : 0;
+  const pct   = goalPct(meals);
+
+  const give = async (m) => {
+    if (busy != null) return;
+    tap(); setBusy(m);
+    try {
+      const res = await fetch(`${SENDER}/api/donate/foodbank`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(foodbankBody(m)),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data && data.url) { open(data.url); return; }
+    } catch { /* a failed start leaves the buttons live to try again */ }
+    finally { setBusy(null); }
+  };
+  const giveOther = () => {
+    tap();
+    open(LINKS.once.other + "?client_reference_id=ramadan_foodbank");
+  };
+
+  const btns = [
+    { m: 1, lab: t("ramadan.fb_meal_one", "1 meal"), gold: true },
+    { m: 2, lab: t("ramadan.fb_meals_n", "{n} meals").replace("{n}", "2") },
+    { m: 5, lab: t("ramadan.fb_meals_n", "{n} meals").replace("{n}", "5") },
+  ];
+
+  return (
+    <View style={{ marginTop: 20, borderRadius: R.card, borderWidth: 1, borderColor: C.line,
+                   overflow: "hidden" }}>
+      {/* plum crown — the communal number */}
+      <LinearGradient colors={[C.brand700, C.brand900]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
+                      style={{ padding: 16, paddingBottom: 18 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
+                       justifyContent: "space-between", gap: 8 }}>
+          <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: 1.3,
+                         textTransform: "uppercase", color: C.goldBright, flexShrink: 1, textAlign: align }}>
+            {t("ramadan.fb_eyebrow", "Ṣadaqah · together this Ramadan")}
+          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 5, borderRadius: R.pill,
+                         paddingVertical: 4, paddingHorizontal: 9, backgroundColor: "rgba(0,0,0,.25)" }}>
+            <View style={{ width: 6, height: 6, borderRadius: R.pill, backgroundColor: "#3FBE73" }} />
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: .8,
+                           textTransform: "uppercase", color: C.cream }}>
+              {t("ramadan.fb_live", "Live")}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={{ fontFamily: F.display, fontSize: fs(20), color: C.cream, marginTop: 9, textAlign: align }}>
+          {t("ramadan.fb_title", "Feed Bolton this Ramadan")}
+        </Text>
+        <Text style={{ fontFamily: F.sansSemi, fontSize: fs(11.5), marginTop: 3, textAlign: align,
+                       color: C.goldBright }}>
+          {t("ramadan.fb_through_fb", "Through the Taiyabah Masjid Food Bank")}
+        </Text>
+
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "baseline",
+                       gap: 9, marginTop: 11 }}>
+          <Text style={{ fontFamily: F.display, fontSize: fs(42), color: C.goldBright, lineHeight: fs(42) }}>
+            {meals.toLocaleString()}
+          </Text>
+          <Text style={{ fontFamily: F.sansMedium, fontSize: fs(13), lineHeight: fs(17),
+                         color: "rgba(243,239,227,.82)", flexShrink: 1, textAlign: align }}>
+            {t("ramadan.fb_meals_funded", "meals funded by the community")}
+          </Text>
+        </View>
+
+        {/* the goal bar */}
+        <View style={{ marginTop: 15, height: 8, borderRadius: R.pill,
+                       backgroundColor: "rgba(243,239,227,.15)", overflow: "hidden" }}>
+          <View style={{ width: `${pct}%`, height: 8, borderRadius: R.pill, backgroundColor: C.goldBright }} />
+        </View>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between",
+                       gap: 8, marginTop: 7 }}>
+          <Text style={{ fontFamily: F.sansBold, fontSize: fs(11), color: C.goldBright }}>
+            {t("ramadan.fb_pct", "{n}% of the way").replace("{n}", String(pct))}
+          </Text>
+          <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: "rgba(243,239,227,.7)" }}>
+            {t("ramadan.fb_goal", "Goal {n} meals").replace("{n}", GOAL_MEALS.toLocaleString())}
+          </Text>
+        </View>
+      </LinearGradient>
+
+      {/* the ask, and where the food goes */}
+      <View style={{ backgroundColor: C.card, padding: 16, paddingTop: 14 }}>
+        <Rich style={{ fontFamily: F.sans, fontSize: fs(13), lineHeight: fs(20), color: C.muted, textAlign: align }}>
+          {t("ramadan.fb_blurb",
+             "*£3 feeds one person* — a food parcel from the Taiyabah Masjid Food Bank, the masjid’s own, for anyone in Bolton who needs it, Muslim and non-Muslim alike.")}
+        </Rich>
+
+        {/* give in meals: £3 the primary tap */}
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 7, marginTop: 13 }}>
+          {btns.map(b => (
+            <Press key={b.m} onPress={() => give(b.m)} disabled={busy != null}
+                   style={{ flex: 1, borderRadius: 13, paddingVertical: 10, paddingHorizontal: 4,
+                            alignItems: "center",
+                            backgroundColor: b.gold ? C.goldBright : "#FBF6E7",
+                            borderWidth: b.gold ? 0 : 1, borderColor: "#EBD9A8",
+                            opacity: busy != null && busy !== b.m ? 0.55 : 1 }}>
+              <Text style={{ fontFamily: F.display, fontSize: fs(17), color: C.brand900, lineHeight: fs(18) }}>
+                {busy === b.m ? "…" : `£${b.m * (MEAL_PRICE_P / 100)}`}
+              </Text>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(10), color: b.gold ? "#6A4A12" : C.muted,
+                             marginTop: 2 }}>{b.lab}</Text>
+            </Press>))}
+          <Press onPress={giveOther} disabled={busy != null}
+                 style={{ flex: 1, borderRadius: 13, paddingVertical: 10, paddingHorizontal: 4,
+                          alignItems: "center", justifyContent: "center", backgroundColor: "#FBF6E7",
+                          borderWidth: 1, borderColor: "#EBD9A8", opacity: busy != null ? 0.55 : 1 }}>
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(12.5), color: C.brand900 }}>
+              {t("ramadan.fb_other", "Other")}</Text>
+          </Press>
+        </View>
+
+        {/* Gift Aid */}
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginTop: 12,
+                       borderRadius: 12, backgroundColor: C.tintPlum, paddingVertical: 9, paddingHorizontal: 12 }}>
+          <Rich style={{ fontFamily: F.sans, fontSize: fs(11.5), lineHeight: fs(16), color: C.muted,
+                         flexShrink: 1, textAlign: align }}>
+            {t("ramadan.fb_gift_aid", "Add *25% with Gift Aid* — no extra cost to you.")}
+          </Rich>
+        </View>
+
+        {/* the live line */}
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, marginTop: 9 }}>
+          <View style={{ width: 6, height: 6, borderRadius: R.pill, backgroundColor: "#3FBE73" }} />
+          <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: C.muted, textAlign: align }}>
+            {t("ramadan.fb_updating", "Updating live")}
+            {nights != null && nights > 0
+              ? " · " + t("ramadan.fb_nights_left", "{n} nights left").replace("{n}", String(nights))
+              : ""}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function Month({ access, now, navigation }) {
   const { t, fs, rtl } = useApp();
   /* Whether the committee is taking iʿtikāf bookings, asked of Postgres
@@ -789,6 +954,11 @@ function Month({ access, now, navigation }) {
                    && scroller.current.scrollTo({ y: Math.max(0, rotaY.current - 12), animated: true })} />
         <Remind />
         <Tiles onTimes={() => go("Timetable")} onZakat={() => go("Zakat")} onShare={share} />
+
+        {/* Feed Bolton — the community meals goal for the Food Bank. Nights left
+            come from the night being prayed; null the week before, when the
+            card still gives but does not count down. */}
+        <FeedBolton nights={st ? Math.max(0, st.total - st.night) : null} />
 
         <Heading>{t("ramadan.on_sighting_the_new_moon", "On sighting the new moon")}</Heading>
         <Dua ar="اللَّهُمَّ أَهْلِلْهُ عَلَيْنَا بِالْيُمْنِ وَالإِيمَانِ وَالسَّلاَمَةِ وَالإِسْلاَمِ رَبِّي وَرَبُّكَ اللَّهُ"
