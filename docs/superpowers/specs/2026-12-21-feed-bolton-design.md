@@ -100,6 +100,16 @@ CHECK constraint.
   a short rolling list (latest single, v1); whether the total read also returns
   a gift count for the ticker or that is a second tiny read.
 
+## Known, deferred to launch (owner's decision)
+
+- **The "Other" gift's Stripe receipt does not name the Food Bank.** The meal
+  buttons mint a Worker Checkout whose product is "Taiyabah Masjid Food Bank —
+  Feed Bolton", so their receipts name it; "Other" opens the generic
+  choose-amount donate link, whose product description is generic. The gift
+  still counts (tagged `ramadan_foodbank`) and still gets Gift Aid. Fixing it
+  means routing "Other" through the Worker with an in-app amount entry. The
+  owner chose to leave it for launch.
+
 ## Not deployed until go-live
 
 Build and commit on the held branch only. The db/189 migration, the webhook
