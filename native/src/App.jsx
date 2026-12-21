@@ -36,6 +36,7 @@ import Boundary from "./Boundary";
 import FirstRun from "./FirstRun";
 import { startPush } from "./push";
 import { restoreTimetable, syncTimetable } from "./timetable";
+import { pingInstall } from "./install-ping";
 
 import Home from "./screens/Home";
 import PrayerTimes from "./screens/PrayerTimes";
@@ -494,6 +495,11 @@ export default function App() {
        Neither blocks a frame: the bundled file is in memory from the start,
        so the app always has times to draw while this happens. */
     restoreTimetable().finally(() => { syncTimetable(); });
+
+    /* Count this device, once a day, in the masjid's own database — a live
+       figure for installs that have actually been opened, which the stores
+       cannot give in real time. Anonymous and best-effort; see install-ping.js. */
+    pingInstall();
 
     /* Coming back to the app is the moment worth asking again whether the
        masjid is reachable. A phone that has been in a pocket has usually been
