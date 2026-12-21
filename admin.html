@@ -356,6 +356,17 @@
       <div id="use-out"></div>
     </div>
 
+    <div class="sec-h"><h2>App installs</h2><span class="rule"></span></div>
+    <div class="card">
+      <p class="hint">Devices that have installed the app and opened it at least once, counted live from
+        the app itself &mdash; one anonymous row per device, with <b>no identifier of any kind</b>: not a
+        name, not an account, not an address, not a device. The stores hold the lifetime download total;
+        this is how many are actually in use, updating within a day of each open. Counting began
+        21&nbsp;December&nbsp;2026, so this climbs from there rather than showing every install ever.</p>
+      <button id="inst-load">Load installs</button>
+      <div id="inst-out"></div>
+    </div>
+
     <div class="sec-h"><h2>Reports from congregants</h2><span class="rule"></span></div>
     <div class="card">
       <p class="hint">Sent from the app's Having trouble screen. Each one carries what that
@@ -950,6 +961,49 @@ $("use-load").addEventListener("click", async ()=>{
       /401|sign/i.test(e.message) ? "Session expired \u2014 sign in again." : "Couldn't load: " + e.message)}</p>`;
   }finally{
     btn.disabled = false; btn.textContent = "Load usage";
+  }
+});
+
+$("inst-load").addEventListener("click", async ()=>{
+  const btn = $("inst-load"), out = $("inst-out");
+  btn.disabled = true; btn.textContent = "Loading\u2026";
+  try{
+    const d = await apiGet("/api/installs");
+    const total = Number(d.total||0);
+    if (!total){
+      out.innerHTML = `<p class="hint" style="margin-top:12px">Nothing counted yet. A device appears
+        here the first time it is opened after the update reaches it.</p>`;
+      return;
+    }
+    const ios = Number(d.ios||0), android = Number(d.android||0);
+    /* The headline is the total; iOS and Android sit under it as a split bar so
+       the shape of the two stores reads at a glance. */
+    const iosPct = Math.round(ios/total*100), andPct = 100 - iosPct;
+    const CC = { GB:"United Kingdom", US:"United States", PK:"Pakistan", IN:"India",
+                 AE:"UAE", SA:"Saudi Arabia", BD:"Bangladesh", "??":"Unknown" };
+    const countries = (d.by_country||[]).slice(0,6)
+      .map(c => `${CC[c.country] || esc(c.country)} ${Number(c.n).toLocaleString()}`)
+      .join(" &middot; ");
+    out.innerHTML = `
+      <div style="margin-top:12px;font-size:34px;font-weight:700;letter-spacing:-.5px">${total.toLocaleString()}</div>
+      <p class="hint" style="margin-top:2px">installs opened at least once</p>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:12px;background:#00000014">
+        <div style="width:${iosPct}%;background:linear-gradient(90deg,#C6A24C,#DCBB63)"></div>
+        <div style="width:${andPct}%;background:#772157"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:6px">
+        <span><b>iOS</b> ${ios.toLocaleString()}</span>
+        <span><b>Android</b> ${android.toLocaleString()}</span>
+      </div>
+      <p class="hint" style="margin-top:12px">Active in the last 7 days: <b>${Number(d.active_7d||0).toLocaleString()}</b>
+        &middot; new this week: <b>${Number(d.new_7d||0).toLocaleString()}</b></p>
+      ${countries ? `<p class="hint" style="margin-top:8px">By country: ${countries}</p>` : ""}
+      <p class="hint" style="margin-top:8px">The lifetime download total is on the App Store and Play consoles; this counts opens from 21&nbsp;Dec&nbsp;2026.</p>`;
+  }catch(e){
+    out.innerHTML = `<p class="hint" style="margin-top:12px">${esc(
+      /401|sign/i.test(e.message) ? "Session expired \u2014 sign in again." : "Couldn't load: " + e.message)}</p>`;
+  }finally{
+    btn.disabled = false; btn.textContent = "Load installs";
   }
 });
 

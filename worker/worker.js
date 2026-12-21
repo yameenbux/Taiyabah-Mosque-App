@@ -1109,6 +1109,22 @@ async function handle(request, env) {
       return json(data || { ok: true, totals: [], platforms: [], by_day: [] }, 200, ch);
     }
 
+    /* The live install count, read the same way usage is — through the service
+       key, from installs_for_office() (db/186), which is granted to service_role
+       and to nothing else. Counts only: a total, the platform split, how many
+       are active, how many are new this week, and a country breakdown. There is
+       no identifier of any kind in the table behind it (db/185). */
+    if (url.pathname === "/api/installs" && request.method === "GET") {
+      const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
+      if (!(await validToken(token, env.SESSION_SECRET))) return json({ error: "Not signed in" }, 401, ch);
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
+        return json({ error: "Installs are not configured: the Worker has no Supabase service key." }, 501, ch);
+
+      const { data, error } = await supaRpc(env, "installs_for_office", {});
+      if (error) return json({ error: `Could not read the install totals: ${error}` }, 502, ch);
+      return json(data || { ok: true, total: 0, ios: 0, android: 0, by_country: [] }, 200, ch);
+    }
+
     if (url.pathname === "/api/reports" && request.method === "GET") {
       const token = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
       if (!(await validToken(token, env.SESSION_SECRET))) return json({ error: "Not signed in" }, 401, ch);
