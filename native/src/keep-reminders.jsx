@@ -36,6 +36,7 @@ import { AppState } from "react-native";
 import * as Notifications from "expo-notifications";
 import { useApp } from "./store";
 import { arm, plan } from "./reminders";
+import { onTimetable } from "./timetable";
 
 /* Six hours, against a window of seven days. Generous either way: a phone
  * opened once a week stays armed, and one opened forty times a day re-arms
@@ -67,7 +68,12 @@ export default function KeepReminders() {
     rearm(true);
 
     const sub = AppState.addEventListener("change", s => { if (s === "active") rearm(false); });
-    return () => { alive = false; try { sub.remove(); } catch {} };
+    /* When the published timetable changes under us — e.g. a mid-season jamāʿah
+       move pulled in by a forced re-sync — re-arm at once (forced, past the
+       throttle) so the reminders follow the new times rather than waiting for
+       the next foreground. */
+    const offTimetable = onTimetable(() => rearm(true));
+    return () => { alive = false; try { sub.remove(); } catch {} offTimetable(); };
   }, [alerts]);
 
   return null;

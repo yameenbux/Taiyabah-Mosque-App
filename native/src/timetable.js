@@ -201,12 +201,30 @@ export async function fetchYear(year, { force = false } = {}) {
   }
 }
 
+/* A published timetable is treated as fixed and re-checked only weekly (see
+ * HOLD_DAYS). That is right almost always — but a committee DOES occasionally
+ * move a jamāʿah time mid-season, and then every phone sits on the old time for
+ * up to a week. SYNC_EPOCH is the escape hatch: bump it, ship it over-the-air,
+ * and the next launch re-pulls the published timetable ONCE, ignoring the hold,
+ * then re-arms the reminders (keep-reminders.jsx listens for the change). It is
+ * best-effort — a phone with no signal on that launch falls back to the weekly
+ * hold — and it forces exactly once per bump, so it does not undo the hold.
+ *
+ * 2026-12: Isha jamāʿah moved to 18:30 (6:30pm) until early January. */
+const SYNC_EPOCH = "2026-12-21-isha";
+const EPOCH_KEY  = "timetable.syncEpoch";
+
 /* This year and next. Next year is asked for ALL year rather than in December,
  * because the phone that matters is the one that will not have signal when it
  * is needed, and the committee publishes when they publish. Before they have,
  * the answer is empty and costs one request. */
 export async function syncTimetable(now = new Date()) {
   const y = now.getFullYear();
-  await fetchYear(y);
-  await fetchYear(y + 1);
+  let forced = false;
+  try { forced = (await store().getItem(EPOCH_KEY)) !== SYNC_EPOCH; } catch {}
+  await fetchYear(y, { force: forced });
+  await fetchYear(y + 1, { force: forced });
+  /* Mark the one-time force done after the attempt. A phone offline this launch
+     misses it and the weekly hold still catches the change within the week. */
+  if (forced) { try { await store().setItem(EPOCH_KEY, SYNC_EPOCH); } catch {} }
 }
