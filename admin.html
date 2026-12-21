@@ -866,6 +866,10 @@ function showApp(){
   $("gate").hidden = true;
   $("wrap").hidden = false;
   $("signout").hidden = false;
+  /* Load the install count straight away, so the figure is there the moment the
+     panel opens. The button stays on as a manual refresh. Guarded because the
+     handler that does the work is registered further down this script. */
+  try { $("inst-load").click(); } catch (e) {}
 }
 function showGate(msg){
   $("gate").hidden = false;
@@ -1003,7 +1007,7 @@ $("inst-load").addEventListener("click", async ()=>{
     out.innerHTML = `<p class="hint" style="margin-top:12px">${esc(
       /401|sign/i.test(e.message) ? "Session expired \u2014 sign in again." : "Couldn't load: " + e.message)}</p>`;
   }finally{
-    btn.disabled = false; btn.textContent = "Load installs";
+    btn.disabled = false; btn.textContent = "Refresh";
   }
 });
 
