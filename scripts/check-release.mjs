@@ -396,11 +396,32 @@ for (const f of ["index.html", "admin.html"]) {
     if (gvAt === -1 || gvEnd === -1) {
       fail("the everyday giving sheet could not be found, so nothing is checking where Gift Aid is promised");
     } else {
+      /* Feed Bolton is the one Gift Aid promise that lives OUTSIDE the giving
+         sheet, and it is allowed because the card funds the Taiyabah Masjid Food
+         Bank — a donation, not a fee. The exception is narrow: a mention is let
+         through only when it is the card's own (its fb_gift_aid string or its
+         .rm-fb-ga markup), and the donation-only proof below still has to pass.
+         Any other stray mention fails exactly as before. */
+      const isFeedBolton = m => /fb_gift_aid|rm-fb-ga/.test(src.slice(Math.max(0, m.index - 80), m.index + 60));
       const stray = [...onScreen.matchAll(/Gift\s*Aid/gi)]
         .filter(m => m.index < gvAt || m.index >= gvEnd)
+        .filter(m => !isFeedBolton(m))
         .map(m => JSON.stringify(src.slice(Math.max(0, m.index - 60), m.index + 40).replace(/\s+/g, " ")));
       if (stray.length)
         fail(`Gift Aid is promised outside the everyday giving sheet — relief cannot be claimed on a fee: ${stray.slice(0, 2).join(" … ")}`);
+
+      /* The Feed Bolton exception, proven: the card's money must go to the
+         food-bank donation (the Worker Checkout route) and no SERVICE fee URL
+         may be tagged to the fund, or its Gift Aid promise would sit over a fee. */
+      if (/fb_gift_aid/.test(src)) {
+        if (!src.includes("/api/donate/foodbank"))
+          fail("the Feed Bolton card promises Gift Aid but its donation route /api/donate/foodbank is missing");
+        const taggedFee = Object.keys(SERVICE).filter(u =>
+          src.includes(u + "?client_reference_id=ramadan_foodbank") ||
+          src.includes(u + "&client_reference_id=ramadan_foodbank"));
+        if (taggedFee.length)
+          fail(`a fee link (${taggedFee.map(u => SERVICE[u]).join(", ")}) is tagged to the food-bank fund — Gift Aid would be claimed on a fee`);
+      }
       const gvLinks = [...new Set([...src.slice(gvAt, gvEnd)
         .matchAll(/https:\/\/(?:buy|book|donate)\.stripe\.com\/[A-Za-z0-9_]+/g)].map(m => m[0]))];
       const fees = gvLinks.filter(u => u in SERVICE);

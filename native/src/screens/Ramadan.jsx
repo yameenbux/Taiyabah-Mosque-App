@@ -28,7 +28,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path } from "react-native-svg";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Easing, cancelAnimation } from "react-native-reanimated";
 import { useReduceMotion, EASE } from "../motion";
-import { C, F, R } from "../theme";
+import { C, F, R, dual } from "../theme";
 import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, Rich, tap, open } from "../ui";
 import { Field, ErrorBox, Submit, isPhone, isEmail } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
@@ -730,7 +730,8 @@ function FeedBolton({ nights }) {
               <Text style={{ fontFamily: F.display, fontSize: fs(17), color: C.brand900, lineHeight: fs(18) }}>
                 {busy === b.m ? "…" : `£${b.m * (MEAL_PRICE_P / 100)}`}
               </Text>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(10), color: b.gold ? "#6A4A12" : C.muted,
+              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(10),
+                             color: b.gold ? dual("#6A4A12", C.goldInk) : C.muted,
                              marginTop: 2 }}>{b.lab}</Text>
             </Press>))}
           <Press onPress={giveOther} disabled={busy != null}
