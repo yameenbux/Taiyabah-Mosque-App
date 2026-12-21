@@ -5,7 +5,7 @@
 /* Taiyabah Masjid — service worker (v1 shell)
    Caches the app shell so today's times open offline.
    Push handling is stubbed; the store build wires this to OneSignal/APNs/FCM. */
-const CACHE = "taiyabah-v73";
+const CACHE = "taiyabah-v74";
 const SHELL = ["./index.html", "./admin.html", "./manifest.webmanifest", "./logo-cream.png", "./icon-192.png?v=2", "./icon-512.png?v=2", "./apple-touch-icon.png?v=2"];
 
 self.addEventListener("install", (e) => {
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
 
   // Timetable data: network-first so committee corrections reach devices,
   // falling back to cache when offline.
-  if (url.pathname.endsWith("timetable-2026.json")) {
+  if (/\/timetable-\d{4}\.json$/.test(url.pathname)) {
     e.respondWith(
       fetch(e.request)
         .then((res) => {

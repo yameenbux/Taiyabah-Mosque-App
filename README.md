@@ -118,6 +118,7 @@ Progressive web app: no app store, no install friction, one URL.
     ├── parse_timetable.py           Converts the masjid's published PDF
     ├── raw_timetable_2026.txt        timetable into the app's dataset,
     ├── timetable-2026.json           with automated verification.
+    ├── timetable-2027.json           One file per year — see below.
     └── VERIFICATION.md               Also fetched live, once a minute,
                                        by the Worker's reminder scheduler.
 ```
@@ -133,22 +134,49 @@ series of checks — correct day counts per month, jamāʿah never earlier than
 beginning time, Jumuʿah present on every Friday, the BST transitions handled
 correctly — before writing anything. If any check fails, it writes no output.
 
-Current dataset: **1 January – 31 December 2026** (1447–1448 AH).
+Current dataset: **1 January 2026 – 31 December 2027** (1447–1449 AH), split
+across `timetable-2026.json` and `timetable-2027.json`, both embedded
+together in `index.html`'s `const DATA` block.
+
+`timetable-2027.json` did **not** go through `parse_timetable.py` — there is
+no `raw_timetable_2027.txt`. It was generated straight from the masjid's own
+admin centre (`public.prayer_times`, year 2027, in the
+`Taiyabah-Mosque-Website-Rebrand` Supabase project), which the committee had
+already published and which carries its own completeness/order checks on
+save. It was cross-checked the same way parse_timetable.py checks its own
+output (day counts per month, jamāʿah never before begins, every Friday
+carries a Jumuʿah, BST transition correct) before being embedded, but it has
+not been checked against the printed board — do that before relying on it for
+anything time-critical, and treat `data/VERIFICATION.md`'s sign-off as still
+outstanding for 2027.
+
+### Keeping the website and the app in sync
+
+Two separate things read this data, and they do **not** sync with each other:
+
+- **The website** (`Taiyabah-Mosque-Website-Rebrand`'s `/times/` editor)
+  writes straight to Supabase — live immediately.
+- **This app** has its own static copy, baked into `index.html` and
+  `data/timetable-<year>.json` at embed time. A change in the website's
+  editor (a one-off correction, or a whole new year) does **not** reach this
+  app on its own — someone has to notice and re-embed it. There is no
+  scheduled job that does this automatically.
 
 ### Annual refresh
 
 The masjid publishes the following year's timetable around late November or
 December. Updating is routine, not a repair:
 
-1. Add the new year's rows to `data/raw_timetable_2026.txt`'s format.
+1. Add the new year's rows to `data/raw_timetable_<year>.txt`'s format.
 2. `python3 data/parse_timetable.py` — verifies and refuses to write output
    on any failure.
-3. Embed the generated JSON into `index.html`, replacing the
-   `const DATA = { … }` block.
+3. Embed the generated JSON into `index.html`, merging it into the
+   `const DATA = { … }` block's `days` object alongside the existing year(s),
+   and bump the `<input id="datein">` `max` date.
 4. Complete the sign-off checklist in `data/VERIFICATION.md` — checking the
    generated times against the printed board — before deploying.
-5. No change needed to the Worker: the scheduled reminders fetch the live
-   dataset from the deployed app, so they pick up the new year automatically
+5. No change needed to the Worker: `timetableUrl()` picks the file for
+   whichever year it's checking, so it picks up the new year automatically
    once step 3 is live.
 
 Step 4 is not optional. Automated checks confirm internal consistency; only

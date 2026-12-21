@@ -230,7 +230,10 @@ export default {
 
 /* ================= scheduled jamāʿah reminders ================= */
 
-const TIMETABLE_URL = "https://yameenbux.github.io/Taiyabah-Mosque-App/data/timetable-2026.json";
+// One file per year (data/timetable-<year>.json) — picked by the date being
+// checked so this never needs editing as part of an annual refresh again.
+const timetableUrl = year =>
+  `https://yameenbux.github.io/Taiyabah-Mosque-App/data/timetable-${year}.json`;
 const PRAYER_NAMES = { fajr: "Fajr", zuhr: "Zuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha" };
 const OFFSETS = [5, 10, 15];      // must match the choices in the app's UI
 const DEDUP_TTL_SECONDS = 60 * 60 * 26;   // a little over a day — always covers the next run
@@ -288,7 +291,7 @@ async function runJamaahReminders(env) {
 
   let rec;
   try {
-    const res = await fetch(TIMETABLE_URL, { cf: { cacheTtl: 0 } });
+    const res = await fetch(timetableUrl(date.slice(0, 4)), { cf: { cacheTtl: 0 } });
     if (!res.ok) throw new Error(`timetable fetch ${res.status}`);
     const data = await res.json();
     rec = data.days && data.days[date];
@@ -296,7 +299,7 @@ async function runJamaahReminders(env) {
     console.error("reminder run: couldn't load timetable —", e.message);
     return { error: e.message };
   }
-  if (!rec) return { skipped: "no timetable entry for " + date };   // e.g. past year end
+  if (!rec) return { skipped: "no timetable entry for " + date };   // e.g. past year end, or next year not embedded yet
 
   const isFriday = new Date(date + "T12:00:00Z").getUTCDay() === 5;
 
