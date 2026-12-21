@@ -16,10 +16,11 @@ window.LANG_PACK = {
  "name": "العربية",
  "nameEn": "Arabic",
  "dir": "rtl",
- "version": "066e28655c61",
+ "version": "63a837260740",
  "strings": {
   "menu.settings": "الإعدادات",
   "menu.resources": "الموارد",
+  "menu.vacancies": "الوظائف الشاغرة",
   "menu.timetable": "جدول الصلاة الكامل",
   "menu.zakat": "حاسبة الزكاة",
   "menu.about": "من نحن",

@@ -16,10 +16,11 @@ window.LANG_PACK = {
  "name": "اردو",
  "nameEn": "Urdu",
  "dir": "rtl",
- "version": "569b4088608b",
+ "version": "172976d4c39b",
  "strings": {
   "menu.settings": "ترتیبات",
   "menu.resources": "وسائل",
+  "menu.vacancies": "آسامیاں",
   "menu.timetable": "مکمل نماز ٹائم ٹیبل",
   "menu.zakat": "زکٰوۃ کیلکولیٹر",
   "menu.about": "ہمارے بارے میں",

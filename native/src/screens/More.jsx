@@ -39,6 +39,12 @@ const svgOf = (xml, colour) =>
 
 const MAPS = "https://maps.apple.com/?q=Taiyabah+Masjid+Draycott+Street+Bolton+BL1+8HD";
 const PORTAL = "https://taiyabahwebsite.ysbdesigns.uk/portal/";
+const VACANCIES = "https://taiyabahwebsite.ysbdesigns.uk/index.html#svc-vacancies";
+/* Vacancies is not a website drawer row, so extract-drawer.mjs never lifted a
+   glyph for it. Rather than pull a briefcase into the subsetted icon font for
+   one row, it carries its own SVG — the same briefcase the web-shell draws —
+   so the two menus match stroke for stroke. */
+const VAC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/><path d="M3.5 12.5h17"/></svg>';
 
 const GROUPS = [
   { k: "menu.resources", t: "Resources", rows: [
@@ -62,6 +68,7 @@ const GROUPS = [
     { to: "MarriageDeath", icon: "git-branch-outline", k: "marriage.birth_marriage_death", t: "Birth, Marriage & Death" },
     { to: "Advice",     icon: "chatbubbles-outline", k: "marriage.imams_advice", t: "Imams’ Advice" },
     { to: "Education",  icon: "ribbon-outline",      k: "marriage.education",   t: "Education" },
+    { href: VACANCIES, svg: VAC_ICON,               k: "menu.vacancies",       t: "Vacancies", external: true },
   ]},
   { k: "menu.settings", t: "Settings", rows: [
     /* "Notification settings", not "Notifications". The bell now opens a
@@ -177,7 +184,9 @@ function Row({ row, first, nav }) {
       {!!act && (
         <View style={{ width: 29, height: 29, borderRadius: 9, alignItems: "center",
                        justifyContent: "center", backgroundColor: C.tintPlum }}>
-          {DRAWER.rows[row.k]
+          {row.svg
+            ? <SvgXml xml={svgOf(row.svg, C.brand600)} width={16} height={16} />
+            : DRAWER.rows[row.k]
             ? <SvgXml xml={svgOf(DRAWER.rows[row.k], C.brand600)} width={16} height={16} />
             : <Ionicons name={row.icon} size={16} color={C.brand600} />}
         </View>)}
