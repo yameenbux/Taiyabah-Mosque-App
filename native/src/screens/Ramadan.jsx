@@ -30,7 +30,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Eas
 import { useReduceMotion, EASE } from "../motion";
 import { C, F, R } from "../theme";
 import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, tap, open } from "../ui";
-import { Field, ErrorBox, Submit, isPhone } from "../form";
+import { Field, ErrorBox, Submit, isPhone, isEmail } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
 import { useApp } from "../store";
 import { allDays } from "../timetable";
@@ -490,7 +490,7 @@ function onAirNow(tm, now) {
 function Booking({ st, open }) {
   const { t, fs, rtl } = useApp();
   const [form, setForm] = useState(false);
-  const [v, setV] = useState({ name: "", phone: "" });
+  const [v, setV] = useState({ name: "", phone: "", email: "" });
   const [state, setState] = useState({});
   const [touched, setTouched] = useState(false);
 
@@ -502,41 +502,52 @@ function Booking({ st, open }) {
 
   const okName = v.name.trim().length > 1;
   const okPhone = isPhone(v.phone);
-  /* Two things, and there is no third: the booking is the whole of the last
-     ten nights, so there is no night to choose. */
-  const valid = okName && okPhone;
+  const okEmail = isEmail(v.email);
+  /* Three things, and there is no fourth: the booking is the whole of the last
+     ten nights, so there is no night to choose. The email is where the
+     confirmation and the instructions go, so it is not optional. */
+  const valid = okName && okPhone && okEmail;
   const full = left === 0;
 
   async function send() {
     setTouched(true);
     if (!valid) {
       setState({ error: t("ramadan.fill_in_the_booking",
-        "Please give a name and a phone number the office can reach you on.") });
+        "Please give a name, a phone number and an email the office can reach you on.") });
       return;
     }
     setState({ sending: true });
     const r = await rpc("request_itikaf_place", {
-      name: v.name.trim(), phone: v.phone.trim(),
+      name: v.name.trim(), phone: v.phone.trim(), email: v.email.trim(),
     });
     /* Where the function speaks to the person directly — "there are no places
-       left" — say what it said rather than an apology over the top of it. */
-    if (r.ok) setState({ sent: true, reference: r.data.reference });
+       left" — say what it said rather than an apology over the top of it. The
+       database decides place vs waiting, so the success screen is told which. */
+    if (r.ok) setState({ sent: true, reference: r.data.reference, outcome: r.data.outcome });
     else setState({ error: r.message || t("ramadan.booking_couldnt_send",
       "That didn't send. Please try again, or ring the office on 01204 535 997.") });
   }
 
-  if (state.sent)
+  if (state.sent) {
+    const waiting = state.outcome === "waiting";
     return (
       <Card style={{ gap: 4 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(14), color: C.ink,
                        textAlign: rtl ? "right" : "left" }}>
-          {t("ramadan.your_place_is_asked_for", "Your place is asked for")}
+          {waiting
+            ? t("ramadan.youre_on_the_waiting_list", "You’re on the waiting list")
+            : t("ramadan.your_place_is_reserved", "Your place is reserved")}
         </Text>
-        <Note>{t("ramadan.the_office_will_ring_you", "The office will ring you to confirm it.")}</Note>
+        <Note>{waiting
+          ? t("ramadan.waiting_list_note",
+              "The places were full, so you’re on the waiting list. We’ll call you if one comes free.")
+          : t("ramadan.reserved_check_email",
+              "Your place for iʿtikāf this Ramadan is reserved. Please check your email — including your junk folder — for what to prepare, what to bring, and what the masjid provides.")}</Note>
         {!!state.reference && (
           <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), letterSpacing: 0.5,
                          color: C.muted }}>{state.reference}</Text>)}
       </Card>);
+  }
 
   if (full && !form)
     return (
@@ -564,6 +575,10 @@ function Booking({ st, open }) {
              onChange={x => setV({ ...v, name: x })} bad={touched && !okName} required />
       <Field label={t("ramadan.phone_number", "Phone number")} value={v.phone} type="tel"
              onChange={x => setV({ ...v, phone: x })} bad={touched && !okPhone} required />
+      <Field label={t("ramadan.email", "Email")} value={v.email} type="email"
+             onChange={x => setV({ ...v, email: x })} bad={touched && !okEmail} required
+             hint={t("ramadan.email_hint",
+               "Your confirmation and what to bring are sent here — check your junk folder.")} />
       {/* NOT A CHOICE OF NIGHTS. I'tikaf is the last ten nights, entered once
           and kept to the end; nobody books the 23rd and the 27th. So the span
           is STATED, with the dates from the month the timetable published —

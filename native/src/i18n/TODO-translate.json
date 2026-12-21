@@ -95,5 +95,6 @@
  "sysprefs.home_layout_help": "Choose what the home screen shows first: the greeting, or today’s prayer times.",
  "sysprefs.greeting_first": "Greeting",
  "sysprefs.times_first": "Prayer times",
+ "ramadan.email_hint": "Your confirmation and what to bring are sent here — check your junk folder.",
  "a11y.notifications": "Notifications"
 }

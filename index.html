@@ -6123,12 +6123,14 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("co
              masjid, leads the first four rak&rsquo;ahs, and four students of the masjid lead the rest.</p>
           <!-- Next to the rota, not above it: four of the five rows read "To be
                confirmed" until a month before the month, and this says why. -->
-          <p class="rm-lead" data-i18n="ramadan.the_four_students_are_confirmed">The four students are confirmed around a month before Ramadan begins. One
-             juz of the Qur&rsquo;an is read each night, so the whole Qur&rsquo;an is completed in taraweeh by the end of the month.</p>
+          <p class="rm-lead" data-i18n="ramadan.the_four_students_are_confirmed">The four students are confirmed around a month before Ramadan begins. A
+             little over a juz is read each night through the first twenty nights, then a juz a night, with the thirtieth
+             juz split over the final two &mdash; so the khatm, the completion of the Qur&rsquo;an, falls on the 27th night.</p>
 
           <div id="rm-rota"></div>
-          <!-- One juz a night, laid out night by night: the ones already kept
-               folded into a single row, tonight open, and the rest ahead. -->
+          <!-- The recitation laid out night by night, by the pages reached
+               (RAMADAN.recitation): the ones already kept folded into a single
+               row, tonight open, and the rest ahead to the khatm. -->
           <div id="rm-nights"></div>
 
           <div class="sec-h"><h2 data-i18n="ramadan.bayaan">Bayaan</h2><span class="rule"></span></div>
@@ -6169,6 +6171,8 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("co
               <input class="rm-i" id="rm-f-name" type="text" autocomplete="name" maxlength="80">
               <label class="rm-l" for="rm-f-phone" data-i18n="ramadan.phone_number">Phone number</label>
               <input class="rm-i" id="rm-f-phone" type="tel" autocomplete="tel" maxlength="24" data-i18n-latin>
+              <label class="rm-l" for="rm-f-email" data-i18n="ramadan.email">Email</label>
+              <input class="rm-i" id="rm-f-email" type="email" autocomplete="email" inputmode="email" maxlength="120" data-i18n-latin>
               <!-- NOT A CHOICE OF NIGHTS. I'tikaf is the last ten nights,
                    entered once and kept to the end; nobody books the 23rd and
                    the 27th. The first build offered ten chips to pick from,
@@ -6180,9 +6184,14 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("co
               <p class="rm-err" id="rm-f-err" hidden></p>
               <button class="rm-book-go" type="submit" id="rm-f-send" data-i18n="ramadan.send_this_booking">Send this booking</button>
             </form>
+            <!-- Reserved, or waiting-list — the database decides which and the
+                 heading and line are filled by rmBookState() from the outcome
+                 it returned. Not data-i18n here: the two states share one pair
+                 of elements and the words come from t() so a single block can
+                 say either. The native screen says the same two things. -->
             <div class="card rm-card rm-done" id="rm-f-done" hidden>
-              <b data-i18n="ramadan.your_place_is_asked_for">Your place is asked for</b>
-              <span data-i18n="ramadan.the_office_will_ring_you">The office will ring you to confirm it.</span>
+              <b id="rm-f-done-h"></b>
+              <span id="rm-f-done-d"></span>
               <span class="rm-ref" id="rm-f-ref"></span>
             </div>
           </section>
@@ -8293,6 +8302,68 @@ function ramJuzPages(juz){
   return { from, to };
 }
 
+/* ---------------- Taraweeh recitation ----------------------------------
+   The masjid does NOT read one juz a night. It reads a little over a juz a
+   night to the 20th, then a juz a night, with the 30th split over two nights
+   so the khatm lands on the 27th — an odd night, the likeliest Laylat al-Qadr.
+   RAMADAN.recitation.reach pins the page reached on the key nights; the rest
+   are filled in evenly between. A direct port of reachByNight /
+   recitationForNight in native/src/ramadan.js, so the two surfaces cannot
+   drift. check nothing here against a juz-a-night assumption again. */
+function rmReachByNight(rec){
+  if(!rec || !rec.reach) return null;
+  const pinned = rec.reach;
+  const nights = Object.keys(pinned).map(Number);
+  const khatm = rec.khatmNight || (nights.length ? Math.max.apply(null, nights) : 0);
+  if(!khatm) return null;
+  const end = new Array(khatm + 1).fill(null);
+  end[0] = 0;
+  for(let n = 1; n <= khatm; n++){
+    const v = pinned[n] != null ? pinned[n] : pinned[String(n)];
+    if(v != null) end[n] = Number(v);
+  }
+  if(end[khatm] == null && rec.totalPages) end[khatm] = Number(rec.totalPages);
+  let i = 1;
+  while(i <= khatm){
+    if(end[i] != null){ i++; continue; }
+    let j = i;
+    while(j <= khatm && end[j] == null) j++;
+    const lo = end[i - 1], hi = end[j], span = j - (i - 1);
+    for(let k = i; k < j; k++) end[k] = Math.round(lo + ((hi - lo) * (k - (i - 1))) / span);
+    i = j;
+  }
+  return { end, khatm };
+}
+function rmRecitationForNight(night, rec){
+  const r = rmReachByNight(rec);
+  if(!r) return { firstPage: null, lastPage: null, khatm: false, postKhatm: false };
+  if(night > r.khatm) return { firstPage: null, lastPage: null, khatm: false, postKhatm: true };
+  return { firstPage: (r.end[night - 1] || 0) + 1, lastPage: r.end[night],
+           khatm: night === r.khatm, postKhatm: false };
+}
+/* Page → its juz, out of the muṣḥaf's own index. Null until the reader has
+   been opened once and MUSHAF.meta is in hand, exactly like ramJuzPages. */
+function rmJuzAtPage(p){
+  const m = MUSHAF && MUSHAF.meta, jp = m && m.juzPage;
+  if(!jp) return null;
+  let j = 1;
+  for(let k = 1; k <= 30; k++){ if(jp[k] != null && p >= +jp[k]) j = k; else break; }
+  return j;
+}
+function rmJuzLabel(from, to){
+  if(from == null || to == null) return null;
+  const a = rmJuzAtPage(from), b = rmJuzAtPage(to);
+  if(a == null || b == null) return null;
+  return a === b ? t("ramadan.juz_n", "Juz {n}").replace("{n}", num(a))
+                 : t("ramadan.juz_a_b", "Juz {a}–{b}").replace("{a}", num(a)).replace("{b}", num(b));
+}
+function rmPagesText(from, to){
+  if(from == null || to == null) return "";
+  return from === to
+    ? t("ramadan.page_a", "page {a}").replace("{a}", num(from))
+    : t("ramadan.pages_a_b", "pages {a}–{b}").replace("{a}", num(from)).replace("{b}", num(to));
+}
+
 /* ---------------- Ramadan: the month, once it opens ----------------
 
    The prose in the sheet is static markup and stays there — it is the same
@@ -8554,16 +8625,22 @@ function rmSetRemind(on){
 /* One night: its number and date on the left, its juz and pages in the
    middle, and a way into the muṣḥaf on the right. */
 function rmNightRow(n, st){
-  const pages = ramJuzPages(n.juz);
+  const rc = rmRecitationForNight(n.night, (RM() || {}).recitation);
   const d = new Date(n.iso + "T12:00:00");
   const now = n.night === st.night;
-  return `<button type="button" class="rm-n${now ? " now" : ""}" data-rm="read" data-page="${pages ? pages.from : ""}">`
+  const label = rc.postKhatm
+    ? t("ramadan.after_the_khatm", "After the khatm")
+    : (rmJuzLabel(rc.firstPage, rc.lastPage) || "");
+  const head = rc.khatm
+    ? esc(t("ramadan.khatm_short", "Juz 30 · khatm"))
+    : esc(label || t("ramadan.taraweeh", "Taraweeh"));
+  const canRead = rc.firstPage != null;
+  return `<button type="button" class="rm-n${now ? " now" : ""}" data-rm="read" data-page="${canRead ? rc.firstPage : ""}">`
     + `<span class="rm-n-no"><b>${esc(num(n.night))}</b>`
     + `<span>${esc(dow(d.getDay()))} ${esc(num(d.getDate()))}</span></span>`
-    + `<span class="rm-n-t"><b>${esc(t("ramadan.juz_n","Juz {n}").replace("{n}", num(n.juz)))}</b>`
-    + `<span>${esc(pages ? t("ramadan.pages_a_b","pages {a}–{b}")
-         .replace("{a}", num(pages.from)).replace("{b}", num(pages.to)) : "")}</span></span>`
-    + `<span class="rm-n-read">${esc(t("ramadan.read","Read"))}</span></button>`;
+    + `<span class="rm-n-t"><b>${head}</b>`
+    + `<span>${esc(rmPagesText(rc.firstPage, rc.lastPage))}</span></span>`
+    + `<span class="rm-n-read">${esc(canRead ? t("ramadan.read", "Read") : "")}</span></button>`;
 }
 
 /* Everything that needs a night, drawn under the month itself. */
@@ -8577,22 +8654,45 @@ function renderRamadanLayer(st, C, tm){
      switch should be is the week it is most needed going to waste. Leading
      is the committee's own and needs nothing either — the stream row inside
      it asks for a jamāʿah time and gets none, so it simply does not appear. */
-  const pages = st ? ramJuzPages(st.juz) : null;
+  const rec = (RM() || {}).recitation;
+  const rc = st ? rmRecitationForNight(st.night, rec) : null;
+  const totalPages = rec && rec.totalPages ? +rec.totalPages : null;
+  const khatmNight = rec && rec.khatmNight ? +rec.khatmNight : null;
+  const label = rc && !rc.postKhatm ? (rmJuzLabel(rc.firstPage, rc.lastPage) || "") : "";
+  const pagesTxt = rc && !rc.postKhatm ? rmPagesText(rc.firstPage, rc.lastPage) : "";
+  /* Progress is through the PAGES, not the nights: a little over a juz a night
+     means the bar is ahead of night/total, which is the true picture. */
+  const barPct = rc && rc.postKhatm ? 100
+      : (rc && rc.lastPage && totalPages ? Math.min(100, rc.lastPage / totalPages * 100)
+         : (st ? st.night / st.total * 100 : 0));
+  const title = rc && rc.postKhatm ? t("ramadan.quran_complete", "Qurʼan complete")
+      : rc && rc.khatm ? t("ramadan.khatm_tonight", "The Qurʼan is completed tonight")
+      : t("ramadan.tonights_recitation", "Tonight");
+  const value = rc && rc.postKhatm ? t("ramadan.khatm_done", "The Qurʼan has been completed")
+      : (label + (pagesTxt ? " · " + pagesTxt : ""));
+  const nToKhatm = khatmNight && st ? khatmNight - st.night : null;
+  const foot = rc && rc.khatm ? t("ramadan.completed_on_the_khatm", "Completed on the 27th night — the khatm")
+      : rc && rc.postKhatm ? ""
+      : nToKhatm != null && nToKhatm > 0
+          ? t("ramadan.n_nights_to_khatm", "{n} nights to the khatm").replace("{n}", num(nToKhatm))
+          : "";
+  const footLeft = rc && !rc.postKhatm && rc.lastPage && totalPages
+      ? t("ramadan.page_n_of_m", "Page {n} of {m}").replace("{n}", num(rc.lastPage)).replace("{m}", num(totalPages))
+      : "";
+  const canRead = rc && rc.firstPage != null;
   put("rm-progress", !st ? "" :
       `<div class="card rm-card rm-prog"><div class="rm-prog-h">`
-    + `<span class="rm-prog-t"><b>${esc(t("ramadan.tonights_juz","Tonight’s juz"))}</b>`
-    + `<span>${esc(t("ramadan.juz_n","Juz {n}").replace("{n}", num(st.juz))
-         + (pages ? " · " + t("ramadan.pages_a_b","pages {a}–{b}")
-              .replace("{a}", num(pages.from)).replace("{b}", num(pages.to)) : ""))}</span></span>`
-    + `<button type="button" class="rm-pill" data-rm="read" data-page="${pages ? pages.from : ""}">`
-    + `${esc(t("ramadan.read_it","Read it"))}</button></div>`
-    + `<div class="rm-bar"><i style="width:${(st.night / st.total * 100).toFixed(1)}%"></i></div>`
+    + `<span class="rm-prog-t"><b>${esc(title)}</b>`
+    + `<span>${esc(value)}</span></span>`
+    + (canRead
+        ? `<button type="button" class="rm-pill" data-rm="read" data-page="${rc.firstPage}">`
+          + `${esc(t("ramadan.read_it","Read it"))}</button>`
+        : "")
+    + `</div>`
+    + `<div class="rm-bar"><i style="width:${barPct.toFixed(1)}%"></i></div>`
     + `<div class="rm-prog-f">`
-    + `<b>${esc(t("ramadan.juz_n_of_m","Juz {n} of {m}")
-         .replace("{n}", num(st.juz)).replace("{m}", num(Math.min(st.total, 30))))}</b>`
-    + `<span>${esc(st.nightsToEid > 0
-         ? t("ramadan.n_nights_to_go","{n} nights to go").replace("{n}", num(st.nightsToEid))
-         : t("ramadan.the_last_night","The last night"))}</span>`
+    + `<b>${esc(footLeft)}</b>`
+    + `<span>${esc(foot)}</span>`
     + `</div></div>`);
 
   /* --- who is leading it, and whether it is going out on the stream ---
@@ -8650,20 +8750,31 @@ function renderRamadanLayer(st, C, tm){
   const behind = st.nights.filter(n => n.night < st.night);
   const ahead  = st.nights.filter(n => n.night > st.night);
   const shown  = RM_ALL ? ahead : ahead.slice(0, RM_AHEAD);
+  /* The look-back line names the juz reached by the last night behind, read
+     off its page — not the night count, which the old one-juz-a-night model
+     made the same number. */
+  const lastBehind = behind.length ? rmRecitationForNight(behind[behind.length - 1].night, rec) : null;
+  const behindToJuz = lastBehind && lastBehind.lastPage != null ? rmJuzAtPage(lastBehind.lastPage) : null;
+  const lookBack = behindToJuz != null
+    ? t("ramadan.juz_a_to_b_look_back", "Juz {a} to {b} · tap to look back")
+        .replace("{a}", num(1)).replace("{b}", num(behindToJuz))
+    : t("ramadan.tap_to_look_back", "Tap to look back");
   const fold = behind.length && !RM_PAST
     ? `<button type="button" class="rm-n past" data-rm="past">`
       + `<span class="rm-n-no"><b>${esc(num(1))}–${esc(num(behind.length))}</b></span>`
       + `<span class="rm-n-t"><b>${esc(t("ramadan.n_nights_behind_you","{n} nights behind you")
            .replace("{n}", num(behind.length)))}</b>`
-      + `<span>${esc(t("ramadan.juz_a_to_b_look_back","Juz {a} to {b} · tap to look back")
-           .replace("{a}", num(1)).replace("{b}", num(behind.length)))}</span></span>`
+      + `<span>${esc(lookBack)}</span></span>`
       + `<svg class="rm-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
       + `</button>`
     : behind.map(n => rmNightRow(n, st)).join("");
 
+  const tag = rc && rc.khatm ? t("ramadan.khatm_short", "Juz 30 · khatm")
+      : rc && rc.postKhatm ? t("ramadan.quran_complete", "Qurʼan complete")
+      : (label || t("ramadan.taraweeh", "Taraweeh"));
   put("rm-nights",
       `<div class="sec-h"><h2>${esc(t("ramadan.night_by_night","Night by night"))}</h2><span class="rule"></span>`
-    + `<span class="tag">${esc(t("ramadan.one_juz","One juz"))}</span></div>`
+    + `<span class="tag">${esc(tag)}</span></div>`
     + `<div class="card rm-card rm-nights" style="padding:0">`
     + fold
     + rmNightRow(st.tonight || st.nights[st.night - 1], st)
@@ -8691,7 +8802,7 @@ function renderRamadanLayer(st, C, tm){
  * every fifteen seconds and a form rebuilt under somebody's hands loses what
  * they have typed. Only what changes is written to.
  */
-const RM_BOOK = { open: null, nights: [], sent: false };
+const RM_BOOK = { open: null, nights: [], sent: false, outcome: null };
 
 function rmBookProbe(){
   if(RM_BOOK.open !== null) return Promise.resolve(RM_BOOK.open);
@@ -8749,6 +8860,20 @@ function rmBookState(st, C){
   document.getElementById('rm-full').hidden    = !full || done;
   document.getElementById('rm-f-done').hidden  = !done;
   if(done || full) document.getElementById('rm-form').hidden = true;
+  if(done){
+    /* The database decided place or waiting; say which. Filled here, not in
+       the markup, so one block can say either — and refilled on every 15s
+       re-render so a language change still lands. */
+    const waiting = RM_BOOK.outcome === "waiting";
+    document.getElementById('rm-f-done-h').textContent = waiting
+      ? t("ramadan.youre_on_the_waiting_list", "You’re on the waiting list")
+      : t("ramadan.your_place_is_reserved", "Your place is reserved");
+    document.getElementById('rm-f-done-d').textContent = waiting
+      ? t("ramadan.waiting_list_note",
+          "The places were full, so you’re on the waiting list. We’ll call you if one comes free.")
+      : t("ramadan.reserved_check_email",
+          "Your place for iʿtikāf this Ramadan is reserved. Please check your email — including your junk folder — for what to prepare, what to bring, and what the masjid provides.");
+  }
 }
 
 function rmBookShow(){
@@ -8764,16 +8889,21 @@ function rmBookSend(e){
   const btn = document.getElementById('rm-f-send');
   const name = document.getElementById('rm-f-name');
   const phone = document.getElementById('rm-f-phone');
-  /* The two things the note promises it will ask for, and nothing else.
-     There is no third: the booking is the whole of the last ten nights. */
+  const email = document.getElementById('rm-f-email');
+  /* The three things the note promises it will ask for, and nothing else.
+     There is no fourth: the booking is the whole of the last ten nights. The
+     email is where the confirmation and the instructions go, so it is not
+     optional. */
   const okName = name.value.trim().length > 1;
   const okPhone = phone.value.replace(/[^0-9]/g, "").length >= 10;
+  const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
   name.classList.toggle("bad", !okName);
   phone.classList.toggle("bad", !okPhone);
-  if(!okName || !okPhone){
+  email.classList.toggle("bad", !okEmail);
+  if(!okName || !okPhone || !okEmail){
     err.hidden = false;
     err.textContent = t("ramadan.fill_in_the_booking",
-      "Please give a name and a phone number the office can reach you on.");
+      "Please give a name, a phone number and an email the office can reach you on.");
     return;
   }
   err.hidden = true;
@@ -8787,13 +8917,13 @@ function rmBookSend(e){
     headers: { apikey: SUPA.key, Authorization: "Bearer " + SUPA.key,
                "Content-Type": "application/json" },
     body: JSON.stringify({ payload: { masjid: SUPA.masjid, name: name.value.trim(),
-                                      phone: phone.value.trim() } }),
+                                      phone: phone.value.trim(), email: email.value.trim() } }),
   }).then(res => res.text().then(body => {
     clearTimeout(timer);
     if(res.ok){
       RM_BOOK.sent = true;
       let ref = null;
-      try{ ref = JSON.parse(body).reference; }catch(_){}
+      try{ const j = JSON.parse(body); ref = j.reference; RM_BOOK.outcome = j.outcome; }catch(_){}
       document.getElementById('rm-f-ref').textContent = ref || "";
       renderRamadanOpen();
       return;
