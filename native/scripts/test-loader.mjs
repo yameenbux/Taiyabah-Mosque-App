@@ -25,6 +25,7 @@ import path from "node:path";
  * same file by path and read the record back. Only this hook runs off-thread. */
 const NATIVE_ONLY = {
   "expo-notifications": new URL("./test/stubs/expo-notifications.mjs", import.meta.url).href,
+  "expo-modules-core":  new URL("./test/stubs/expo-modules-core.mjs",  import.meta.url).href,
   "react-native":       new URL("./test/stubs/react-native.mjs",       import.meta.url).href,
   "@react-native-async-storage/async-storage":
                         new URL("./test/stubs/async-storage.mjs",      import.meta.url).href,

@@ -6,11 +6,15 @@
  * the native app the split is roughly even, and a home-screen widget shipped
  * to one half and not the other is not a feature, it is a complaint waiting.
  *
- * WHERE THE TIMES COME FROM. res/raw/timetable.json, the same file the iOS
- * widget carries, copied in at prebuild by plugins/with-android-widget.js. A
- * widget that depends on the app having been opened recently is blank for the
- * person who installed it and then did not open the app — which is exactly the
- * person a widget is for.
+ * WHERE THE TIMES COME FROM. Two places, newest first. The app writes
+ * taiyabah_widget_timetable.json into its files dir whenever the committee
+ * corrects a time (WidgetTimetableModule), and that is read before anything
+ * else. Failing that — the app has never been opened, the file is corrupt —
+ * res/raw/timetable.json, the same baked floor the iOS widget carries, copied
+ * in at prebuild by plugins/with-android-widget.js. The floor is why a widget
+ * works for the person who installed it and never opened the app, which is
+ * exactly the person a widget is for; the written file is why a correction
+ * reaches the home screen without waiting for a new release.
  *
  * HOW IT STAYS RIGHT. Two things, neither of which is a polling loop:
  *
@@ -51,6 +55,8 @@ import com.taiyabahmasjid.app.R;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -233,6 +239,19 @@ public class NextJamaahWidget extends AppWidgetProvider {
   // ------------------------------------------------------------- the times
 
   private JSONObject timetable(Context context) {
+    /* THE LIVE COPY FIRST, THE BAKED FLOOR SECOND.
+     *
+     * The app writes taiyabah_widget_timetable.json into its files dir whenever
+     * the timetable changes — the published floor with every committee
+     * correction laid over it — and WidgetTimetableModule broadcasts an update
+     * so this runs. When that file is present and parses, it is the newest the
+     * phone has and it wins. When it is absent (the app has never written it)
+     * or unreadable (a half-written or corrupt file), we fall straight through
+     * to res/raw, which is the build-time copy and is always valid. So a widget
+     * is never worse off than it was before this file existed. */
+    JSONObject live = daysFromFile(context);
+    if (live != null) return live;
+
     InputStream in = null;
     try {
       in = context.getResources().openRawResource(R.raw.taiyabah_timetable);
@@ -241,6 +260,34 @@ public class NextJamaahWidget extends AppWidgetProvider {
       if (read <= 0) return null;
       JSONObject root = new JSONObject(new String(buf, Charset.forName("UTF-8")));
       return root.optJSONObject("days");
+    } catch (Exception e) {
+      return null;
+    } finally {
+      try { if (in != null) in.close(); } catch (Exception ignored) { }
+    }
+  }
+
+  /** The days from the app-written file, or null if it is missing, empty or
+      unparseable — in which case the caller falls back to the baked copy. */
+  private JSONObject daysFromFile(Context context) {
+    File f = new File(context.getFilesDir(), "taiyabah_widget_timetable.json");
+    if (!f.exists()) return null;
+    FileInputStream in = null;
+    try {
+      in = new FileInputStream(f);
+      int size = (int) f.length();
+      if (size <= 0) return null;
+      /* Fill the buffer: a single read() is not guaranteed to return the whole
+         file, and the live timetable is ~180KB. A short read would leave
+         trailing nulls and fail the parse, dropping a perfectly good live file
+         back to the floor for no reason. */
+      byte[] buf = new byte[size];
+      int off = 0, n;
+      while (off < size && (n = in.read(buf, off, size - off)) > 0) off += n;
+      if (off <= 0) return null;
+      JSONObject root = new JSONObject(new String(buf, 0, off, Charset.forName("UTF-8")));
+      JSONObject days = root.optJSONObject("days");
+      return (days != null && days.length() > 0) ? days : null;
     } catch (Exception e) {
       return null;
     } finally {

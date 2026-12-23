@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TaiyabahWidgetTimetableModule"]
+  },
+  "android": {
+    "modules": ["com.taiyabahmasjid.app.widget.WidgetTimetableModule"]
+  }
+}

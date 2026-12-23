@@ -5,6 +5,7 @@ import * as ExpoLinking from "expo-linking";
 import { BarStyleProvider, useBarStyle } from "./barstyle";
 import KeepReminders from "./keep-reminders";
 import KeepActivity from "./keep-activity";
+import KeepWidget from "./keep-widget";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -546,6 +547,9 @@ export default function App() {
               says so — see the header of keep-reminders.jsx. */}
           <KeepReminders />
           <KeepActivity />
+          {/* Writes the live timetable to the home-screen widgets and asks
+              them to redraw — see keep-widget.jsx. A no-op off a real device. */}
+          <KeepWidget />
           </RecordingsAudioProvider>
           </LiveAudioProvider>
         </AppProvider>
