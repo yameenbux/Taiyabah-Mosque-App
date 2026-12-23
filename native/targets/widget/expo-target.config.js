@@ -5,23 +5,20 @@
  * The highest-value thing on the whole iOS list: the app exists to answer one
  * question, and a widget answers it without the app being opened at all.
  *
- * NOT YET WIRED INTO THE BUILD, and the reason is a hard dependency rather
- * than a thing to push through. @bacons/apple-targets requires
- * `ios.appleTeamId` — it warns "missing required property" without one — and
- * a Team ID is issued by the Apple Developer account. Registering the plugin
- * before that exists produces a target that is incomplete in ways nothing on
- * Linux can see, and it would be sitting in the middle of an iOS build that
- * currently works.
+ * WIRED INTO THE BUILD. app.json carries `ios.appleTeamId` (39N949HRK3),
+ * registers `@bacons/apple-targets` and `./plugins/with-xcode-object-version`
+ * (which raises objectVersion so the PBXFileSystemSynchronizedRootGroup this
+ * plugin emits is valid), and declares the App Group on the app side. So the
+ * widget ships, the Watch complications come with it, and — since the app now
+ * writes the live timetable into the App Group (modules/widget-timetable) — the
+ * widget's Source.load() reads a timetable that follows the committee's
+ * corrections rather than only the copy baked in beside this file.
  *
- * There is a second thing to settle on a machine with Xcode: the plugin wires
- * the target with a PBXFileSystemSynchronizedRootGroup, an Xcode 16 construct
- * needing objectVersion >= 70, and Expo SDK 52 generates objectVersion 46 with
- * the group pointing at ios/widget — a folder prebuild does not create. Both
- * v5.0.0 and v4.0.7 behave the same, so it is not a version choice.
- *
- * So: the Swift beside this file is written and reviewed, the target is
- * described, and the moment the account exists this becomes adding one plugin
- * line and running the macOS build that already exists.
+ * This was blocked for a while: @bacons/apple-targets needs a Team ID from the
+ * Apple Developer account, and the PBXFileSystemSynchronizedRootGroup it emits
+ * is an Xcode 16 construct needing objectVersion >= 70 while Expo SDK 52
+ * generates 46. Both are now handled — the account exists and
+ * with-xcode-object-version bumps the version — which is why this is live.
  *
  * The same code serves the Apple Watch. A WidgetKit extension that offers the
  * accessory families — accessoryRectangular, accessoryCircular, accessoryInline
