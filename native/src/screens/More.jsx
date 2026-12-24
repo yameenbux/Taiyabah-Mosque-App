@@ -38,12 +38,12 @@ const svgOf = (xml, colour) =>
   xml ? xml.replace("<svg ", `<svg width="16" height="16" color="${colour}" `) : null;
 
 const MAPS = "https://maps.apple.com/?q=Taiyabah+Masjid+Draycott+Street+Bolton+BL1+8HD";
-const PORTAL = "https://taiyabahwebsite.ysbdesigns.uk/portal/";
+const PORTAL = "https://www.taiyabahmasjid.com/portal/";
 /* MasjidOne's own mark (the mosque icon from their brand files), background
    square dropped so it sits inline on the footer. Coloured at render time so it
    follows the theme's gold in light and dark. */
 const m1Mark = c => `<svg viewBox="0 0 32 32"><g transform="translate(4 8.85) scale(0.13115)" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="butt"><path d="M92.5 0V20"/><circle cx="92.5" cy="24.5" r="5" fill="${c}" stroke="none"/><path d="M46 80A45.5 45.5 0 0 1 137 80"/><path d="M40.5 80.5H142.5"/><path d="M40.5 80.5V109M142.5 80.5V109"/><path d="M1 32.5A10 10 0 0 1 21 32.5"/><path d="M5 33V109M17 33V109"/><path d="M162.5 32.5A10 10 0 0 1 182.5 32.5"/><path d="M166.5 33V109M178.5 33V109"/></g></svg>`;
-const VACANCIES = "https://taiyabahwebsite.ysbdesigns.uk/index.html#svc-vacancies";
+const VACANCIES = "https://www.taiyabahmasjid.com/index.html#svc-vacancies";
 /* Vacancies is not a website drawer row, so extract-drawer.mjs never lifted a
    glyph for it. Rather than pull a briefcase into the subsetted icon font for
    one row, it carries its own SVG — the same briefcase the web-shell draws —

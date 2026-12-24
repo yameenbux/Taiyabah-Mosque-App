@@ -23,7 +23,7 @@ export function Portal() {
           <Note>{t("portal.office_answers",
             "If you are a parent and the portal does not show what you need, the office can answer it on the phone between 5pm and 7pm.")}</Note>
         </Card>
-        <CTA label={t("portal.open", "Open the portal")} href="https://taiyabahwebsite.ysbdesigns.uk/portal/" />
+        <CTA label={t("portal.open", "Open the portal")} href="https://www.taiyabahmasjid.com/portal/" />
         <RowGroup>
           <NavRow icon="call-outline" label={t("nikah.ring_the_office", "Ring the office")}
                   sub="01204 535 997 · 5pm to 7pm" href="tel:01204535997" />
