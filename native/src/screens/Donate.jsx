@@ -511,13 +511,15 @@ function GiveThanks({ gave, onClose, t, fs }) {
     const d = new Date(Y, M - 1, D);
     if (!isNaN(d)) when = shortDate(t, d);
   }
+  /* The backdrop and the card are plain Views, not Pressables: a backdrop that
+     swallows a tap is not a control a screen reader can name, and the a11y check
+     (rightly) fails it. The modal is dismissed by the Done button below and by
+     Android's back button (onRequestClose). */
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose}
-        style={{ flex: 1, backgroundColor: "rgba(26,9,20,.55)", alignItems: "center",
+      <View style={{ flex: 1, backgroundColor: "rgba(26,9,20,.55)", alignItems: "center",
                  justifyContent: "center", padding: 22 }}>
-        <Pressable onPress={() => {}}
-          style={{ width: "100%", maxWidth: 340, backgroundColor: C.card, borderRadius: 18,
+        <View style={{ width: "100%", maxWidth: 340, backgroundColor: C.card, borderRadius: 18,
                    borderWidth: 1, borderColor: C.line, padding: 20, alignItems: "center", ...SHADOW }}>
           <View style={{ width: 56, height: 56, borderRadius: 28, marginBottom: 6,
                          alignItems: "center", justifyContent: "center",
@@ -545,8 +547,8 @@ function GiveThanks({ gave, onClose, t, fs }) {
             <Text style={{ fontFamily: F.sansBold, fontSize: fs(15), color: C.cream }}>
               {t("giving.done", "Done")}</Text>
           </Pressable>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
