@@ -8,12 +8,15 @@
  * payments happened in the first place — so it is not optional here either.
  */
 import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Path } from "react-native-svg";
+import * as WebBrowser from "expo-web-browser";
 import * as Clipboard from "expo-clipboard";
 import { C, F, R, SHADOW, dual } from "../theme";
 import { LinearGradient } from "expo-linear-gradient";
 import { useApp } from "../store";
+import { shortDate } from "../dates";
 import { Screen, Hero, Heading, Card, P, Note, CTA, Bank, Foot, Pill, Press, DL, open, tap, GLab, GoldCTA, Rich, TopBar, Girih } from "../ui";
 import { SHEETS } from "../Blocks";
 
@@ -227,6 +230,9 @@ export function Giving({ route }) {
   const [per, setPer]   = useState("1");          /* pounds a day, daily giving only */
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /* Set when the donor comes back from a successful checkout, so the app can
+     show its own confirmation instead of leaving them on the web. */
+  const [gave, setGave] = useState(null);
 
   const FUNDS = [
     { v: "general",  t: t("giving.the_masjid", "The masjid"), s: t("giving.general", "General"),
@@ -284,22 +290,51 @@ export function Giving({ route }) {
   /* Daily giving goes the same way and for a related reason: no Payment Link
    * can say "a pound a day, charged monthly" either. Both routes differ only
    * in path and payload, so they share this. */
-  const giveOnFriday = async () => {
+  /* EVERY gift now goes through the Worker, which mints a Checkout Session the
+     app can come back from — rather than once/monthly opening a static Payment
+     Link in the browser and the donor never returning. The checkout opens in an
+     in-app browser told to hand control back when Stripe redirects to RETURN_TO;
+     on success the app parses ?gave= off that redirect and shows its own
+     confirmation, so the donor is never dropped on the PWA.
+
+     The checkout's success page is app-return.html (on the allow-list the
+     Worker validates — see src/donate.js). That page bounces to taiyabah://,
+     because an in-app auth browser only hands control back on a CUSTOM SCHEME,
+     never on an https URL. openAuthSessionAsync then closes on that scheme and
+     the thank-you is shown natively — the donor never sees a web page. */
+  const RETURN_PAGE = "https://taiyabahapp.ysbdesigns.uk/app-return.html";
+  const APP_LINK = "taiyabah://donated";
+  const give = async () => {
     if (busy) return;
     setBusy(true); setFailed(false);
     try {
-      /* Both paths written out, not assembled: an interpolated path leaves
+      /* Paths written out, not assembled: an interpolated path leaves
          "/api/donate/" as the only literal in the file, which is not a route
-         the Worker serves and hides the two that are. */
-      const path = daily ? "/api/donate/daily" : "/api/donate/friday";
+         the Worker serves and hides the ones that are. */
+      const path = daily ? "/api/donate/daily"
+                 : freq === "friday"  ? "/api/donate/friday"
+                 : freq === "monthly" ? "/api/donate/monthly"
+                 : "/api/donate/once";
       const res = await fetch(`${SENDER}${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(daily ? { perDay: per, fund } : { amount: amt, fund }),
+        body: JSON.stringify(daily ? { perDay: per, fund, returnTo: RETURN_PAGE }
+                                   : { amount: amt, fund, returnTo: RETURN_PAGE }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data && data.url) { open(data.url); return; }
-      setFailed(true);
+      if (!res.ok || !data || !data.url) { setFailed(true); return; }
+
+      const r = await WebBrowser.openAuthSessionAsync(data.url, APP_LINK);
+      /* dismiss = the donor closed the browser; success = Stripe redirected to
+         RETURN_TO, which carries ?gave= (and ?on= for Friday). ?gave=cancelled
+         is a success redirect too, so it is read, not assumed. */
+      if (r.type === "success" && r.url) {
+        const g = (r.url.match(/[?&]gave=([^&#]+)/) || [])[1];
+        const on = (r.url.match(/[?&]on=([^&#]+)/) || [])[1];
+        if (g && g !== "cancelled") {
+          setGave({ type: decodeURIComponent(g), on: on ? decodeURIComponent(on) : null });
+        }
+      }
     } catch { setFailed(true); }
     finally { setBusy(false); }
   };
@@ -435,8 +470,11 @@ export function Giving({ route }) {
             one button on the screen that takes money looked like every other
             button in the app. */}
         <GoldCTA label={label}
-             href={freq === "friday" || daily ? null : href}
-             onPress={daily ? giveOnFriday : freq === "friday" && href ? giveOnFriday : null}
+             /* No direct link any more — every gift goes through give(), which
+                mints a session the app can return from. href is kept only as
+                the "is this amount offered" signal for the non-daily tiers. */
+             href={null}
+             onPress={daily ? give : href ? give : null}
              disabled={daily ? busy : !href || busy}
              sub={failed ? t("giving.could_not_start_that_donation", "Could not start that donation. Please try again.")
                 /* What will actually be charged, under the daily figure. */
@@ -453,7 +491,63 @@ export function Giving({ route }) {
         </View>
         <Foot lines={["Bolton Central Islamic Society · Registered charity 1041569"]} />
       </View>
+      <GiveThanks gave={gave} onClose={() => setGave(null)} t={t} fs={fs} />
     </Screen>
+  );
+}
+
+/* THE CONFIRMATION, shown in the app the moment a donor returns from checkout —
+ * the whole point of routing the gift through the Worker rather than a Payment
+ * Link the browser swallowed. Friday Pay and daily giving are SCHEDULED, not
+ * charged today, so they say "set up" and Friday names the first-charge day;
+ * one-off and monthly actually took the money, so they say "received". Styles
+ * are built in here, at render, so the theme check stays happy. */
+function GiveThanks({ gave, onClose, t, fs }) {
+  if (!gave) return null;
+  const scheduled = gave.type === "friday" || gave.type === "daily";
+  let when = "";
+  if (gave.type === "friday" && /^\d{4}-\d{2}-\d{2}$/.test(gave.on || "")) {
+    const [Y, M, D] = gave.on.split("-").map(Number);
+    const d = new Date(Y, M - 1, D);
+    if (!isNaN(d)) when = shortDate(t, d);
+  }
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose}
+        style={{ flex: 1, backgroundColor: "rgba(26,9,20,.55)", alignItems: "center",
+                 justifyContent: "center", padding: 22 }}>
+        <Pressable onPress={() => {}}
+          style={{ width: "100%", maxWidth: 340, backgroundColor: C.card, borderRadius: 18,
+                   borderWidth: 1, borderColor: C.line, padding: 20, alignItems: "center", ...SHADOW }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, marginBottom: 6,
+                         alignItems: "center", justifyContent: "center",
+                         backgroundColor: "rgba(198,162,76,.14)", borderWidth: 1, borderColor: "rgba(198,162,76,.42)" }}>
+            <Svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke={C.goldBright}
+                 strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <Path d="M20 6 9 17l-5-5" />
+            </Svg>
+          </View>
+          <Text style={{ fontFamily: F.display, fontSize: fs(17), color: C.ink, textAlign: "center" }}>
+            {t("giving.jazakallah", "Jazāk Allāhu khayran")}</Text>
+          <Text style={{ fontFamily: F.sans, fontSize: fs(13.5), lineHeight: fs(21), color: C.muted,
+                         textAlign: "center", marginTop: 9 }}>
+            {scheduled ? t("giving.gift_scheduled", "Your regular gift is set up")
+                       : t("giving.gift_received", "Your donation has been received")}</Text>
+          {!!when && (
+            <Text style={{ fontFamily: F.sans, fontSize: fs(12.5), lineHeight: fs(19), color: C.muted,
+                           textAlign: "center", marginTop: 7 }}>
+              {t("giving.first_charge_on", "First payment on {d} — nothing is taken today").replace("{d}", when)}</Text>)}
+          <Pressable onPress={onClose} accessibilityRole="button"
+            style={{ alignSelf: "stretch", marginTop: 16, borderRadius: 12, paddingVertical: 13,
+                     alignItems: "center", overflow: "hidden" }}>
+            <LinearGradient colors={[C.brand700, C.brand800]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
+              style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(15), color: C.cream }}>
+              {t("giving.done", "Done")}</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 

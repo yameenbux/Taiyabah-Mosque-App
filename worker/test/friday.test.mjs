@@ -125,6 +125,24 @@ test("an unknown fund falls back to the general fund rather than being passed on
   assert.equal(built({ fund: "lillah" }).form.client_reference_id, "lillah");
 });
 
+test("success carries the first-charge Friday, and only an allowed site", () => {
+  const f = built().form;
+  const anchor = Number(f["subscription_data[billing_cycle_anchor]"]);
+  const iso = new Date(anchor * 1000).toISOString().slice(0, 10);
+  assert.match(f.success_url, new RegExp(`gave=friday&on=${iso}$`));
+  /* A return address off the allow-list is dropped. */
+  assert.match(built({ returnUrl: "https://evil.test/" }).form.success_url,
+    /^https:\/\/taiyabahapp\.ysbdesigns\.uk\//);
+});
+
+test("Friday Pay asks Gift Aid with an unambiguous value and collects an address", () => {
+  const f = built().form;
+  assert.equal(f["custom_fields[0][key]"], "gift_aid");
+  assert.equal(f["custom_fields[0][dropdown][options][0][value]"], "yes");
+  assert.equal(f["custom_fields[0][dropdown][options][1][value]"], "no");
+  assert.equal(f.billing_address_collection, "required");
+});
+
 test("without a product id the donations still share one name", () => {
   assert.match(built().form["line_items[0][price_data][product_data][name]"], /Jumu/);
   const withProduct = built({ product: "prod_abc123" }).form;

@@ -22,6 +22,7 @@
 import { note, flush, due } from "./src/usage.js";
 import { nextFridayAnchor, describeAnchor, fridayCheckoutForm } from "./src/friday.js";
 import { dailyCheckoutForm, monthlyPence } from "./src/daily.js";
+import { onceCheckoutForm, monthlyCheckoutForm } from "./src/donate.js";
 import { RECORDINGS_BASE, parseRecordings, parseCategories,
          isCategoryPath, categoryName, DEFAULT_CATEGORIES } from "./src/recordings.js";
 
@@ -1451,7 +1452,10 @@ async function handle(request, env) {
         fund: body.fund,
         anchor,
         product: env.STRIPE_DONATION_PRODUCT || null,
-        returnUrl: env.DONATE_RETURN_URL || null,
+        /* The app sends where to come back to so it can regain control and show
+           a native confirmation; the builder validates it against the allow-
+           list, so an unknown value falls back to the PWA rather than obeying. */
+        returnUrl: body.returnTo || env.DONATE_RETURN_URL || null,
       });
       if (built.error) return json({ error: built.error }, built.status, ch);
       const when = describeAnchor(anchor, new Date());
@@ -1580,7 +1584,7 @@ async function handle(request, env) {
         perDay: body.perDay,
         fund: body.fund,
         product: env.STRIPE_DONATION_PRODUCT || null,
-        returnUrl: env.DONATE_RETURN_URL || null,
+        returnUrl: body.returnTo || env.DONATE_RETURN_URL || null,
       });
       if (built.error) return json({ error: built.error }, built.status, ch);
 
@@ -1602,6 +1606,54 @@ async function handle(request, env) {
          without working the multiplication out a second time and risking a
          different answer from the one the donor is about to be billed. */
       return json({ url: out.url, monthly: monthlyPence(String(body.perDay).trim()) }, 200, ch);
+    }
+
+    /* ONE-OFF AND MONTHLY GIVING — minted here, not static Payment Links.
+     *
+     *   POST /api/donate/once     { amount, fund, returnTo }  -> { url }
+     *   POST /api/donate/monthly  { amount, fund, returnTo }  -> { url }
+     *
+     * These used to be Payment Links opened in the browser, which could neither
+     * carry the donor back into the app nor acknowledge the gift. A Checkout
+     * Session can, and — see src/donate.js — it also carries the Gift Aid
+     * question with a key and values the webhook reads without guessing, which
+     * a dashboard Payment Link cannot be trusted to do. `amount` is one of the
+     * offered tiers (once also takes "other", donor sets the amount); `fund` is
+     * the designation; `returnTo` is validated against the allow-list. */
+    for (const kind of ["once", "monthly"]) {
+      if (url.pathname === `/api/donate/${kind}` && request.method === "POST") {
+        if (!env.STRIPE_SECRET_KEY)
+          return json({ error: "Giving is not set up on this server yet." }, 503, ch);
+        if (!limit(`${kind}:${ip}`, 12, 10 * 60e3))
+          return json({ error: "Too many attempts. Try again in a few minutes." }, 429, ch);
+
+        let body = {};
+        try { body = await request.json(); } catch {}
+
+        const make = kind === "once" ? onceCheckoutForm : monthlyCheckoutForm;
+        const built = make({
+          amount: body.amount,
+          fund: body.fund,
+          product: env.STRIPE_DONATION_PRODUCT || null,
+          returnUrl: body.returnTo || env.DONATE_RETURN_URL || null,
+        });
+        if (built.error) return json({ error: built.error }, built.status, ch);
+
+        const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams(built.form),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.url) {
+          const why = out?.error?.message || `Stripe answered ${res.status}`;
+          return json({ error: "Stripe could not start this donation.", detail: why }, 502, ch);
+        }
+        return json({ url: out.url }, 200, ch);
+      }
     }
 
     /* THE MASJID'S OWN RECORDINGS, read off eMasjid Live.
