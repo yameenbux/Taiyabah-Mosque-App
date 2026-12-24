@@ -240,8 +240,8 @@ test("a day the timetable does not carry is left alone rather than guessed", () 
 
 /* ---- when the section opens ------------------------------------------- */
 
-import { ramadanAccess, nextFirstNight, ESTIMATE,
-         OPEN_DAYS_BEFORE, NEAR_DAYS } from "../../src/ramadan.js";
+import { ramadanAccess, nextFirstNight, ESTIMATE, ramadanCard,
+         OPEN_DAYS_BEFORE, CARD_LEAD_DAYS, NEAR_DAYS } from "../../src/ramadan.js";
 
 test("with no Ramadan published it counts to the estimate instead", () => {
   /* The state the app is really in today: its calendar stops in Rajab 1448
@@ -306,12 +306,14 @@ test("inside thirty days the guard changes its tune but still guards", () => {
   assert.equal(a.daysUntil, 19);
 });
 
-test("it opens a week early, so i'tikaf can be booked before anybody fasts", () => {
+test("it opens on Shab-e-Barāt, so i'tikaf can be booked before anybody fasts", () => {
+  /* Sixteen nights before the first fast. 1 Ramadan 1448 is 8 Feb 2027, so the
+     section opens on 23 Jan — Shab-e-Barāt — and not the day before. */
   const days = fixture("2027-02-08", 29, 1448);
-  const shut = ramadanAccess(at("2027-01-31", 12, 0), days);   /* 8 days out */
-  const open = ramadanAccess(at("2027-02-01", 12, 0), days);   /* 7 days out */
-  assert.equal(shut.open, false, "eight days out is still the poster");
-  assert.equal(open.open, true, "a week out the section opens");
+  const shut = ramadanAccess(at("2027-01-22", 12, 0), days);   /* 17 days out */
+  const open = ramadanAccess(at("2027-01-23", 12, 0), days);   /* 16 days out */
+  assert.equal(shut.open, false, "seventeen days out is still the poster");
+  assert.equal(open.open, true, "Shab-e-Barāt opens the section");
   assert.equal(open.early, true);
   assert.equal(open.daysUntil, OPEN_DAYS_BEFORE);
   assert.equal(open.state, null, "open early, but no night is being prayed yet");
@@ -381,4 +383,55 @@ test("the countdown floors, and stops at zero rather than going negative", () =>
   const past = countdown(new Date(2027, 1, 9, 12, 0, 0), then);
   assert.deepEqual([past.days, past.hours, past.minutes], [0, 0, 0]);
   assert.equal(past.done, true);
+});
+
+/* ---- the home-screen card --------------------------------------------- */
+
+test("the card stays hidden until a fortnight before the section opens", () => {
+  /* 1 Ramadan 1447 is 18 Feb 2026, so the section opens 2 Feb (Shab-e-Barāt)
+     and the card's teaser starts a fortnight before that, on 19 Jan. */
+  assert.equal(ramadanCard(at("2026-01-18", 12, 0), DAYS).show, false,
+    "a day before the fortnight the home screen says nothing");
+  assert.equal(ramadanCard(at("2026-01-19", 12, 0), DAYS).mode, "teaser",
+    "the fortnight opens the teaser");
+});
+
+test("the teaser names the open day — Shab-e-Barāt, not the first fast", () => {
+  const c = ramadanCard(at("2026-01-25", 12, 0), DAYS);
+  assert.equal(c.show, true);
+  assert.equal(c.mode, "teaser");
+  assert.equal(c.opensIso, "2026-02-02",
+    "sixteen nights before the 18 Feb first fast");
+  assert.equal(c.year, 1447);
+});
+
+test("the teaser runs right up to the open boundary, then the card turns on", () => {
+  assert.equal(ramadanCard(at("2026-02-01", 12, 0), DAYS).mode, "teaser",
+    "the night before it opens is still the teaser");
+  const open = ramadanCard(at("2026-02-02", 12, 0), DAYS);
+  assert.equal(open.mode, "open", "on Shab-e-Barāt the card turns tappable");
+  assert.equal(open.day, undefined, "open, but no night is being prayed yet");
+});
+
+test("inside the month the card carries tonight's night, and never a total", () => {
+  const c = ramadanCard(at("2026-03-13", 12, 0), DAYS);   /* 24 Ramadan 1447 */
+  assert.equal(c.mode, "day");
+  assert.equal(c.day, 24);
+  assert.equal(c.lastTen, true);
+  assert.equal(c.year, 1447);
+});
+
+test("the card shows on the first night, and is gone once Eid's day is past", () => {
+  assert.equal(ramadanCard(at("2026-02-18", 12, 0), DAYS).day, 1, "night one");
+  assert.equal(ramadanCard(at("2026-03-20", 12, 0), DAYS).day, 30,
+    "1 Shawwal still carries the card, for Eid and fitrana");
+  assert.equal(ramadanCard(at("2026-03-21", 12, 0), DAYS).show, false,
+    "the day after, the home screen is quiet again");
+});
+
+test("the card never teases off a guess — only a published timetable opens it", () => {
+  /* The real state today: nothing published, so ramadanAccess counts to the
+     estimate. A teaser names a day; the estimate may not open on one, so the
+     card holds its tongue. */
+  assert.equal(ramadanCard(at("2026-10-18", 12, 0), DAYS).show, false);
 });

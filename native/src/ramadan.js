@@ -233,9 +233,23 @@ export function minusMins(hhmm, n) {
 /** When sehri ends on a day whose Fajr begins at `fajr`. */
 export const sehriEnds = fajr => (fajr ? minusMins(fajr, SEHRI_CUSHION_MIN) : null);
 
-export const OPEN_DAYS_BEFORE = 7;
+/* WHEN THE SECTION OPENS. Sixteen nights before the first fast, which is
+   Shab-e-Barāt (15 Shaʿbān) — the masjid opens the section on that night so
+   iʿtikāf can be booked and the taraweeh rota read with real lead time, and
+   the home-screen card turns tappable on the same boundary (see ramadanCard).
+   A day out here puts booking live on the wrong night, so it is counted off
+   the committee's own timetable, never guessed: see ESTIMATE below. The
+   website's RAM_OPEN_BEFORE must match; scripts/check-ramadan.mjs fails if it
+   drifts. */
+export const OPEN_DAYS_BEFORE = 16;
 export const OPEN_DAYS_AFTER = 1;
 export const NEAR_DAYS = 30;
+
+/* HOW EARLY THE HOME CARD TEASES. The "Opens <date>" pill shows on the home
+   screen this many days before the section opens — a fortnight before
+   Shab-e-Barāt — and is replaced by the tappable card the moment the section
+   itself opens. See ramadanCard. */
+export const CARD_LEAD_DAYS = 14;
 
 /**
  * THE ESTIMATE, AND WHAT IT IS ALLOWED TO DO.
@@ -320,6 +334,47 @@ export function ramadanAccess(now, days, recitation) {
   const daysUntil = daysBetween(isoOf(now), iso);
   if (daysUntil <= OPEN_DAYS_BEFORE) return { open: true, state: null, early: true, daysUntil, iso };
   return { open: false, phase: daysUntil <= NEAR_DAYS ? "close" : "far", daysUntil, iso };
+}
+
+/**
+ * THE HOME-SCREEN CARD. One pill on the home screen that follows Ramadan
+ * through three states, every one of them read off the section's own gate
+ * (ramadanAccess) so the card and the section can never disagree about whether
+ * Ramadan is open:
+ *
+ *   • teaser  — the fortnight before the section opens. A non-tappable
+ *               "Opens <date>" pill. The date is the open boundary itself
+ *               (Shab-e-Barāt, OPEN_DAYS_BEFORE nights before the first fast),
+ *               the very day the card turns tappable.
+ *   • open    — the section is live but the first fast has not begun. A
+ *               tappable card with a chevron into the Ramadan screen.
+ *   • day     — inside the month. The card plus tonight's night number,
+ *               counted out of the timetable. Never "of N": the month is
+ *               twenty-nine nights or thirty and which one is the committee's
+ *               to settle, not this card's to announce.
+ *
+ * Hidden otherwise — before the fortnight, and once the month and its one
+ * trailing day are past — and hidden while the only date in hand is the
+ * estimate, because a teaser names a day and the estimate may not open on one
+ * (see ESTIMATE). Pure like the rest of this file: it reads no clock of its
+ * own, only `now`, the timetable days and the recitation plan.
+ */
+export function ramadanCard(now, days, recitation) {
+  const access = ramadanAccess(now, days, recitation);
+  if (access.open) {
+    if (access.state) {
+      return { show: true, mode: "day", day: access.state.night, total: access.state.total,
+               lastTen: access.state.lastTen, year: access.state.year };
+    }
+    return { show: true, mode: "open" };
+  }
+  if (access.estimated || !access.iso || access.daysUntil == null) return { show: false };
+  if (access.daysUntil <= OPEN_DAYS_BEFORE + CARD_LEAD_DAYS) {
+    const opensIso = isoOf(new Date(asDate(access.iso).getTime() - OPEN_DAYS_BEFORE * DAY));
+    const h = hijriOf(days && days[access.iso]);
+    return { show: true, mode: "teaser", opensIso, year: h ? h.year : null };
+  }
+  return { show: false };
 }
 
 /**

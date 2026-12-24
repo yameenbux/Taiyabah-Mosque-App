@@ -23,28 +23,16 @@ import { LINKS as GIVING_LINKS } from "./Donate";
 import { dayFor, nextJamaah, pretty, nowLondon, isJumuah, nameFor, hijriNow, NAMES, ORDER } from "../prayer";
 import { shortDate, hijri } from "../dates";
 import { dayRecord, allDays, onTimetable } from "../timetable";
+import { ramadanCard } from "../ramadan";
+import RAMADAN from "../data/ramadan.json";
 
-/* Ramadan, counted down on the home screen for the month before it.
- *
- * The website carries this band and the app did not, so the one thing the whole
- * community is counting toward was the one thing the home screen never said.
- * The date comes from the timetable's own hijri column — the first "1 Ramadan"
- * on or after today — which is the masjid's printed calendar rather than a
- * second calculation that could disagree with it. */
-const RAM_WINDOW = 30;
-
-function ramadanIn(now) {
-  for (const [iso, d] of Object.entries(allDays())) {
-    if (!/^1\s+Rama(d|dh)an/i.test(d.hijri || "")) continue;
-    const [Y, M, D] = iso.split("-").map(Number);
-    const when = new Date(Y, M - 1, D);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const days = Math.round((when - today) / 86400000);
-    if (days < 0 || days > RAM_WINDOW) continue;
-    return { days, year: (d.hijri.match(/(\d+)\s*AH/) || [])[1] };
-  }
-  return null;
-}
+/* Ramadan on the home screen — a single card that follows the season through
+ * three states (teaser → tappable → night N), all decided in ramadan.js off
+ * the timetable's own hijri column and the section's own open gate, so the
+ * home card and the Ramadan screen can never disagree about whether it is open.
+ * The old countdown band that lived here read the hijri column directly and
+ * said only "begins in about N days"; ramadanCard() is its replacement and the
+ * single source of truth, which is why that band and its helper are gone. */
 
 /* The twelve tiles, in the web app's order. Not alphabetical, not grouped by
  * kind — this is the order the committee settled on, so it is the order here. */
@@ -208,7 +196,7 @@ export default function Home({ navigation }) {
     const id = setInterval(() => setNow(nowLondon()), 30000);
     return () => clearInterval(id);
   }, []);
-  const ramadan = ramadanIn(now);
+  const ramCard = ramadanCard(now, allDays(), RAMADAN.recitation);
 
   /* Re-read when a downloaded year lands. */
   const [ttTick, setTtTick] = useState(0);
@@ -339,19 +327,10 @@ export default function Home({ navigation }) {
             {shortDate(t, now)}{(h => h ? ` · ${hijri(t, h)}` : "")(hijriNow(now))}</Text>
         </View>
 
-        {!!ramadan && (
-          <View style={{ alignItems: "center", marginTop: 10 }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldBright,
-                           textAlign: "center" }}>
-              {ramadan.days === 0 ? t("ramadan.begins_today", "Ramadan begins today")
-               : ramadan.days === 1 ? t("ramadan.begins_tomorrow", "Ramadan begins tomorrow")
-               : t("ramadan.begins_in_about", "Ramadan begins in about {n} days")
-                   .replace("{n}", String(ramadan.days))}</Text>
-            <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: "rgba(243,239,227,.6)",
-                           marginTop: 2, textAlign: "center" }}>
-              {t("app.subject_to_moon_sighting", "Subject to moon sighting")}
-              {ramadan.year ? ` · ${ramadan.year} AH` : ""}</Text>
-          </View>)}
+        {/* The Ramadan card no longer lives here, under the date — it sits with
+            Listen Live below, the slim gold-on-plum pill the masjid asked for,
+            so Prayer Times keeps the top of the home to itself. See RamadanCard
+            just above the Listen hairline. */}
 
         {/* The big next-jamāʿah countdown belongs to the greeting-first home.
             In the times-first home the next prayer is the highlighted row at
@@ -522,6 +501,109 @@ export default function Home({ navigation }) {
             {t("home.full_timetable", "Full timetable ›").replace(/\s*›\s*$/, "")}</Text>
           <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={14} color={C.brand600} />
         </Press>
+
+        {/* ---- Ramadan at Taiyabah ---------------------------------------
+            The seasonal card the masjid asked for: quick access straight to
+            the Ramadan screen, shown only in its window and never otherwise.
+            ramadanCard() (ramadan.js) decides the state off the timetable and
+            the section's own gate, so the three faces here are only a reading
+            of that one decision:
+
+              • teaser — a fortnight out, a non-tappable pill naming the day
+                         the section opens (Shab-e-Barāt). A banner, not a
+                         button, so the gold "Opens …" chip stands in for the
+                         chevron to say as much.
+              • open   — on Shab-e-Barāt it turns tappable, chevron and all,
+                         the same moment the section itself opens.
+              • day    — inside the month it carries tonight's night in the
+                         medallion, counted out of the timetable, never "of N".
+
+            It wears Listen Live's exact chrome — the same plum gradient, the
+            same 40px gold-wash tile, the same 15/15 — because the masjid asked
+            for a pill "about the size of Listen Live", and sharing the chrome
+            is how the two read as the same height rather than merely close. */}
+        {ramCard.show && (() => {
+          const tappable = ramCard.mode !== "teaser";
+          const od = ramCard.opensIso
+            ? (p => new Date(p[0], p[1] - 1, p[2]))(ramCard.opensIso.split("-").map(Number))
+            : null;
+          /* On the teaser the subtitle carries the moon-sighting caveat, the
+             same pairing the website's home band makes (the open day is itself
+             subject to sighting), and the same key the website declares there —
+             so the two homes stay in step and the pill stays one line tall. */
+          const sub = ramCard.mode === "teaser"
+            ? t("app.subject_to_moon_sighting", "Subject to moon sighting")
+            : ramCard.mode === "day" && ramCard.lastTen
+              ? t("ramadan.the_last_ten_nights", "The last ten nights")
+              : t("ramadan.card_sub", "Taraweeh, iʿtikāf and the nightly khatm");
+          const inner = (
+            <LinearGradient colors={[C.brand800, C.plumFill]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.2 }}
+              style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 13,
+                       paddingHorizontal: 15, paddingVertical: 15, overflow: "hidden" }}>
+              <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center",
+                             backgroundColor: "rgba(220,187,99,.18)" }}>
+                {/* Crescent and a single sparkle, drawn inline — a new Ionicon
+                    glyph would not be in the subsetted font and check-icons
+                    would fail it. No xmlns, which the https-link test reads as
+                    a stray http link. */}
+                <Svg width={22} height={22} viewBox="0 0 24 24">
+                  <Path d="M20.6 15.4A8.5 8.5 0 1 1 10.9 3.1a6.7 6.7 0 1 0 9.7 12.3Z" fill={C.goldBright} />
+                  <Path d="M18.4 2.8l.78 2.2 2.2.78-2.2.78-.78 2.2-.78-2.2-2.2-.78 2.2-.78z" fill={C.gold} />
+                </Svg>
+              </View>
+              <View style={{ flex: 1 }}>
+                {/* One line always, and the masjid's name never clipped: on a
+                    narrow phone, with the chip or the medallion taking the
+                    right, the title shrinks a touch rather than becoming
+                    "Rama…". adjustsFontSizeToFit is a no-op on the web export,
+                    which has more width anyway. */}
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                      style={{ fontFamily: F.display, fontSize: fs(15.5), color: C.cream,
+                               textAlign: rtl ? "right" : "left" }}>
+                  {t("ramadan.ramadan_at_taiyabah", "Ramadan at Taiyabah")}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: fs(12), marginTop: 2,
+                               color: "rgba(243,239,227,.7)", textAlign: rtl ? "right" : "left" }}>
+                  {sub}</Text>
+              </View>
+              {ramCard.mode === "teaser" ? (
+                <View style={{ borderWidth: 1, borderColor: "rgba(220,187,99,.5)", borderRadius: R.pill,
+                               paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ fontFamily: F.sansSemi, fontSize: fs(11), color: C.goldBright }}>
+                    {t("ramadan.opens_on", "Opens {d}").replace("{d}", od ? shortDate(t, od) : "")}</Text>
+                </View>
+              ) : ramCard.mode === "day" ? (
+                <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5,
+                               borderColor: "rgba(220,187,99,.55)", backgroundColor: "rgba(220,187,99,.1)",
+                               alignItems: "center", justifyContent: "center" }}
+                      accessibilityLabel={t("ramadan.night_n", "Night {n}").replace("{n}", String(ramCard.day))}>
+                  <Text style={{ fontFamily: F.sansBold, fontSize: fs(7.5), letterSpacing: 1,
+                                 color: "rgba(243,239,227,.7)", marginBottom: -1 }}>
+                    {t("ramadan.day_upper", "DAY")}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: fs(18), color: C.goldBright, marginTop: -1 }}>
+                    {ramCard.day}</Text>
+                </View>
+              ) : (
+                <Ionicons name={rtl ? "chevron-back" : "chevron-forward"} size={18} color={C.goldBright} />
+              )}
+            </LinearGradient>
+          );
+          return (
+            <View>
+              <View style={{ height: 1, backgroundColor: C.line,
+                             marginTop: 12, marginBottom: 12, marginHorizontal: 4 }} />
+              {tappable ? (
+                <Press onPress={() => { tap(); navigation.navigate("Ramadan"); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("ramadan.ramadan_at_taiyabah", "Ramadan at Taiyabah")}
+                  style={{ borderRadius: R.card, overflow: "hidden" }}>
+                  {inner}
+                </Press>
+              ) : (
+                <View style={{ borderRadius: R.card, overflow: "hidden" }}>{inner}</View>
+              )}
+            </View>
+          );
+        })()}
 
         {/* ---- Listen, and the appeal under it ---------------------------
             NO HEADING OVER THESE TWO, A RULE INSTEAD. "Listen" laboured a
