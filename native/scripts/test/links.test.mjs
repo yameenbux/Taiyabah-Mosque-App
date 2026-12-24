@@ -49,11 +49,15 @@ const RE = /https?:\/\/[^\s"'<>)\\`]+/g;
  *     website IS that site and links to them relatively;
  *   · one Stripe link the app reaches with its own client_reference_id;
  *   · the two feeds Zakat reads for metal prices, which the website asks its
- *     own worker for. */
+ *     own worker for;
+ *   · the app's own store listings, which the update gate opens when a release
+ *     must be installed — the website does not link to its own app's stores. */
 const ALLOWED = [
   "https://taiyabahapp.ysbdesigns.uk",
   "https://donate.stripe.com/aFaeVd37egCs2x8eZEf3a0b?client_reference_id=general",
   "https://www.bullionbypost.co.uk/gold-price/gold-price-per-gram/",
+  "https://apps.apple.com/app/id6822250468",
+  "https://play.google.com/store/apps/details?id=com.taiyabahmasjid.app",
 ];
 
 const links = new Map();
