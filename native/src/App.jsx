@@ -6,6 +6,7 @@ import { BarStyleProvider, useBarStyle } from "./barstyle";
 import KeepReminders from "./keep-reminders";
 import KeepActivity from "./keep-activity";
 import KeepWidget from "./keep-widget";
+import KeepReview from "./keep-review";
 import UpdateGate from "./UpdateGate";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -555,6 +556,9 @@ export default function App() {
           {/* Writes the live timetable to the home-screen widgets and asks
               them to redraw — see keep-widget.jsx. A no-op off a real device. */}
           <KeepWidget />
+          {/* Asks for a store review at a calm moment, once the person has used
+              the app enough — see keep-review.jsx / ask-review.js. */}
+          <KeepReview />
           </RecordingsAudioProvider>
           </LiveAudioProvider>
         </AppProvider>
