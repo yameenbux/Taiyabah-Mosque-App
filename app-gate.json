@@ -1,0 +1,11 @@
+{
+  "_note": "Minimum app version the masjid requires. Served at taiyabahapp.ysbdesigns.uk/app-gate.json and read by the app on launch. Raise a platform's 'min' to the version people MUST have, and the app shows an 'Update required' screen to anyone below it, with the store button. Leave both at 0.0.0 to block nobody. The gate fails open: a bad value, a typo or no network never locks anyone out. 'url' is optional; omit it to use the store listing.",
+  "ios": {
+    "min": "0.0.0",
+    "url": "https://apps.apple.com/app/id6822250468"
+  },
+  "android": {
+    "min": "0.0.0",
+    "url": "https://play.google.com/store/apps/details?id=com.taiyabahmasjid.app"
+  }
+}

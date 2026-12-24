@@ -1,5 +1,8 @@
 {
  "nav.events": "Events",
+ "gate.update_title": "Update required",
+ "gate.update_body": "A newer version of the Taiyabah Masjid app is needed to keep everything working. Please update to carry on.",
+ "gate.update_button": "Update now",
  "a11y.an_hour_later": "An hour later",
  "a11y.an_hour_earlier": "An hour earlier",
  "form.hour": "Hour",

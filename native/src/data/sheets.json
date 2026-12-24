@@ -1962,7 +1962,7 @@
     "card": true,
     "ext": true,
     "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3.5h8.5L19 8v5.5\"></path><path d=\"M14 3.5V8h5\"></path><path d=\"M8.8 12.2h3.4M8.8 8.9h3\"></path><path d=\"m15.6 20.4-3 .6.6-3 5-5a1.7 1.7 0 0 1 2.4 2.4l-5 5Z\"></path></svg>",
-    "href": "https://taiyabahwebsite.ysbdesigns.uk/apply/",
+    "href": "https://www.taiyabahmasjid.com/apply/",
     "id": "mdr-go-apply",
     "soon": null
    },
@@ -1996,7 +1996,7 @@
     "card": true,
     "ext": true,
     "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.5 3.5h5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-5\"></path><path d=\"M10 8.4 13.6 12 10 15.6\"></path><path d=\"M13.6 12H4.5\"></path></svg>",
-    "href": "https://taiyabahwebsite.ysbdesigns.uk/portal/",
+    "href": "https://www.taiyabahmasjid.com/portal/",
     "id": "mdr-go-portal",
     "soon": null
    },
@@ -2075,7 +2075,7 @@
     "cta": {
      "k": "adm.open_the_application_form",
      "t": "Open the application form",
-     "href": "https://taiyabahwebsite.ysbdesigns.uk/apply/",
+     "href": "https://www.taiyabahmasjid.com/apply/",
      "id": "ad-apply"
     }
    },

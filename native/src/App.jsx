@@ -6,6 +6,8 @@ import { BarStyleProvider, useBarStyle } from "./barstyle";
 import KeepReminders from "./keep-reminders";
 import KeepActivity from "./keep-activity";
 import KeepWidget from "./keep-widget";
+import KeepReview from "./keep-review";
+import UpdateGate from "./UpdateGate";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -541,6 +543,10 @@ export default function App() {
           {/* Over the app, under the first-run card, and never over a sheet it
               would be explaining nothing about. */}
           <Offline />
+          {/* Over everything: when a release carries something people must
+              have, app-gate.json tells the app to show the "update required"
+              screen. Fails open — see UpdateGate.jsx / app-gate.js. */}
+          <UpdateGate />
           <FirstRun />
           {/* Re-arms the rolling week on launch and on every return to the
               app. Without it the reminders stop after seven days and nothing
@@ -550,6 +556,9 @@ export default function App() {
           {/* Writes the live timetable to the home-screen widgets and asks
               them to redraw — see keep-widget.jsx. A no-op off a real device. */}
           <KeepWidget />
+          {/* Asks for a store review at a calm moment, once the person has used
+              the app enough — see keep-review.jsx / ask-review.js. */}
+          <KeepReview />
           </RecordingsAudioProvider>
           </LiveAudioProvider>
         </AppProvider>
