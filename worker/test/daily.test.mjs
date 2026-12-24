@@ -70,12 +70,24 @@ test("there is no billing anchor and so no proration to explain", () => {
   assert.equal(form["subscription_data[proration_behavior]"], undefined);
 });
 
-test("the site is told how the donor came back", () => {
-  const form = ok({ returnUrl: "https://example.test/" });
-  assert.equal(form.success_url, "https://example.test/?gave=daily");
-  assert.equal(form.cancel_url, "https://example.test/?gave=cancelled");
+test("the site is told how the donor came back, and only an allowed site", () => {
+  const form = ok({ returnUrl: "https://taiyabahapp.ysbdesigns.uk/" });
+  assert.equal(form.success_url, "https://taiyabahapp.ysbdesigns.uk/?gave=daily");
+  assert.equal(form.cancel_url, "https://taiyabahapp.ysbdesigns.uk/?gave=cancelled");
+  /* A return address off the allow-list is dropped, not obeyed: the masjid's
+     Stripe account will not bounce a donor to someone else's site. */
+  assert.match(ok({ returnUrl: "https://evil.test/" }).success_url,
+    /^https:\/\/taiyabahapp\.ysbdesigns\.uk\/\?gave=daily$/);
   /* No return URL configured still has to go somewhere real. */
   assert.match(ok().success_url, /^https:\/\/\S+\?gave=daily$/);
+});
+
+test("daily giving asks the Gift Aid question with an unambiguous value", () => {
+  const form = ok();
+  assert.equal(form["custom_fields[0][key]"], "gift_aid");
+  assert.equal(form["custom_fields[0][dropdown][options][0][value]"], "yes");
+  assert.equal(form["custom_fields[0][dropdown][options][1][value]"], "no");
+  assert.equal(form.billing_address_collection, "required");
 });
 
 test("the receipt says which tier the donor chose", () => {

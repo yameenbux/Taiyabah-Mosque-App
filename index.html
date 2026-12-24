@@ -2331,6 +2331,16 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("co
   .osdlg-btn{width:100%;margin-top:16px;border:none;cursor:pointer;font:inherit;font-weight:700;
     font-size:calc(15px * var(--ts));color:#F3EFE3;background:linear-gradient(180deg,var(--brand-700),var(--brand-800));
     padding:13px;border-radius:12px}
+  /* ---- the giving confirmation (?gave=) ----
+     Shown ONLY on return from a Stripe checkout, then dismissed and the flag
+     cleaned off the URL. It is not a home-page element: an earlier thank-you
+     panel that lived on the home was taken out for cluttering it, so this one
+     appears only when a donor has just given and goes away when acknowledged. */
+  .gave-ico{width:56px;height:56px;margin:2px auto 6px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(198,162,76,.14);border:1px solid rgba(198,162,76,.42);color:var(--gold-bright)}
+  .gave-ico svg{width:30px;height:30px}
+  .gave-sub{font-size:calc(12.5px * var(--ts));line-height:1.55;color:var(--muted);margin-top:7px}
+  .osdlg-btn.ghost{background:none;border:1px solid rgba(198,162,76,.45);color:var(--gold-bright)}
 
   /* ---- menu button + drawer ---- */
   /* The burger's shape, kept for the bell that replaced it in the header. */
@@ -3942,6 +3952,20 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("co
       <p data-i18n="contact.you_can_now_send_push">You can now send Push Notifications &amp; In-App Messages through OneSignal.
          Tap below to enable push notifications.</p>
       <button class="osdlg-btn" id="os-dlg-ok" data-i18n="contact.got_it">Got it</button>
+    </div>
+  </div>
+
+  <!-- Giving confirmation — shown on return from a Stripe checkout (?gave=),
+       then dismissed and the flag cleaned off the URL. See showGaveDialog(). -->
+  <div class="osdlg" id="gave-dlg" hidden role="dialog" aria-modal="true" aria-labelledby="gave-ttl">
+    <div class="osdlg-scrim" id="gave-scrim"></div>
+    <div class="osdlg-box">
+      <div class="gave-ico" id="gave-ico" aria-hidden="true"></div>
+      <h3 id="gave-ttl" data-i18n="giving.jazakallah">Jazāk Allāhu khayran</h3>
+      <p id="gave-msg"></p>
+      <p class="gave-sub" id="gave-sub" hidden></p>
+      <button class="osdlg-btn" id="gave-done" data-i18n="giving.done">Done</button>
+      <button class="osdlg-btn ghost" id="gave-app" data-i18n="giving.back_to_app" hidden>Return to the app</button>
     </div>
   </div>
 
@@ -17397,6 +17421,75 @@ function boot(){
   status(null);
   render();
   startClock();
+  showGaveDialog();
+}
+
+/* THE GIVING CONFIRMATION. A donor coming back from a Stripe checkout lands
+   here with ?gave=<type> (and ?on=<date> for Friday Pay). Until now nothing
+   read it, so the donor was dropped on the home screen with no acknowledgement
+   at all. This shows a clear, dismissable thank-you — never a home-page fixture
+   — and cleans the flag off the URL so a refresh does not raise it again.
+
+   Friday Pay and daily giving take NOTHING today — they are scheduled — so
+   they say "set up", not "received", and Friday names the first-charge day. */
+function gavePretty(iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+  const [Y,M,D]=iso.split("-").map(Number); const d=new Date(Y,M-1,D);
+  if(isNaN(d)) return "";
+  const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return t("date.dow."+d.getDay(),DOW[d.getDay()])+" "+num(d.getDate())+" "+t("date.mon."+d.getMonth(),MON[d.getMonth()]);
+}
+function showGaveDialog(){
+  let gave="", on="";
+  try{ const p=new URLSearchParams(location.search); gave=p.get("gave")||""; on=p.get("on")||""; }catch{ return; }
+  const KNOWN=["once","monthly","friday","daily","foodbank","newbuild","cancelled"];
+  if(!KNOWN.includes(gave)) return;
+
+  const dlg=document.getElementById("gave-dlg");
+  const ico=document.getElementById("gave-ico");
+  const ttl=document.getElementById("gave-ttl");
+  const msg=document.getElementById("gave-msg");
+  const sub=document.getElementById("gave-sub");
+  const done=document.getElementById("gave-done");
+  const app=document.getElementById("gave-app");
+  if(!dlg) return;
+
+  const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const CROSS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const scheduled = gave==="friday" || gave==="daily";
+
+  if(gave==="cancelled"){
+    ico.innerHTML=CROSS;
+    ttl.textContent=t("giving.gift_cancelled","Payment cancelled — nothing was taken");
+    msg.textContent="";
+    sub.hidden=true;
+    app.hidden=true;
+    done.textContent=t("giving.done","Done");
+  }else{
+    ico.innerHTML=CHECK;
+    ttl.textContent=t("giving.jazakallah","Jazāk Allāhu khayran");
+    msg.textContent = scheduled ? t("giving.gift_scheduled","Your regular gift is set up")
+                                : t("giving.gift_received","Your donation has been received");
+    const when = gave==="friday" && on ? gavePretty(on) : "";
+    if(when){ sub.hidden=false; sub.textContent=t("giving.first_charge_on","First payment on {d} — nothing is taken today").replace("{d}", when); }
+    else sub.hidden=true;
+    app.textContent=t("giving.back_to_app","Return to the app");
+    app.hidden=false;
+    done.textContent=t("giving.done","Done");
+  }
+
+  const close=()=>{ dlg.hidden=true; };
+  done.onclick=close;
+  document.getElementById("gave-scrim").onclick=close;
+  /* Opens the app if it is installed; a browser with no handler simply stays
+     put, so this is safe on the open web. */
+  app.onclick=()=>{ try{ location.href="taiyabah://donated"; }catch{} };
+
+  /* Clean the flag off the URL immediately, so a reload or a share of the
+     address does not raise the dialog a second time. */
+  try{ history.replaceState(null, "", location.pathname + location.hash); }catch{}
+  dlg.hidden=false;
 }
 boot();
 

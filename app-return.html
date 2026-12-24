@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  Taiyabah Masjid — the bridge back into the app after a Stripe checkout.
+
+  An in-app auth browser (the one the app opens checkout in) only hands control
+  back to the app on a CUSTOM SCHEME, never on an https URL. So the Worker sends
+  a donor who paid from the app here, and this page bounces straight to
+  taiyabah://donated with the same query (?gave=…&on=…). The app's auth session
+  catches that scheme, closes the browser, and shows its own confirmation.
+
+  If there is no app to catch it — someone opened this URL in a normal browser —
+  the bounce does nothing and the words below stand in as a plain thank-you,
+  with a button to try the app and a link on to the site.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thank you — Taiyabah Masjid</title>
+<style>
+  :root { color-scheme: light dark; }
+  html,body { margin:0; height:100%; }
+  body {
+    background:#3C0B2A; color:#F3EFE3; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:grid; place-items:center; padding:24px; text-align:center; -webkit-text-size-adjust:100%;
+  }
+  .box { max-width:340px; width:100%; }
+  .tick {
+    width:60px; height:60px; margin:0 auto 14px; border-radius:50%;
+    background:rgba(198,162,76,.16); border:1px solid rgba(198,162,76,.45);
+    display:grid; place-items:center;
+  }
+  .tick svg { width:32px; height:32px; }
+  h1 { font-family:Georgia,"Times New Roman",serif; font-weight:600; font-size:22px; margin:0 0 8px; }
+  p { font-size:14px; line-height:1.6; color:rgba(243,239,227,.78); margin:0 0 20px; }
+  a.btn {
+    display:block; text-decoration:none; font-weight:700; font-size:15px;
+    padding:13px; border-radius:12px; margin-top:10px;
+  }
+  a.app { background:linear-gradient(180deg,#5E1844,#4B1136); color:#F3EFE3; }
+  a.web { background:none; border:1px solid rgba(220,187,99,.5); color:#DCBB63; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="tick" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#DCBB63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <h1>Jaz&#257;k All&#257;hu khayran</h1>
+    <p id="msg">Thank you for your gift to Taiyabah Masjid.</p>
+    <a class="btn app" id="app" href="taiyabah://donated">Return to the app</a>
+    <a class="btn web" href="https://www.taiyabahmasjid.com/">Go to the website</a>
+  </div>
+  <script>
+    (function () {
+      var qs = location.search || "";
+      var gave = (qs.match(/[?&]gave=([^&#]+)/) || [])[1] || "";
+      try { gave = decodeURIComponent(gave); } catch (e) {}
+      /* The app's auth browser catches this scheme and closes; a normal browser
+         ignores it. Either way the words above remain as a fallback. */
+      var deep = "taiyabah://donated" + qs;
+      document.getElementById("app").setAttribute("href", deep);
+      if (gave === "cancelled") {
+        document.getElementById("msg").textContent = "Payment cancelled — nothing was taken.";
+      } else if (gave === "friday" || gave === "daily") {
+        document.getElementById("msg").textContent = "Your regular gift is set up. Nothing is taken today.";
+      }
+      /* Bounce immediately; harmless where no app is installed. */
+      try { location.replace(deep); } catch (e) { location.href = deep; }
+    })();
+  </script>
+</body>
+</html>

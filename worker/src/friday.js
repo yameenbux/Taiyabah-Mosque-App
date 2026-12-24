@@ -34,6 +34,8 @@
  * A midnight anchor would sit within an hour of Thursday for a donor whose
  * phone is an hour behind, and a donation "for Jumuʿah" that reads as Thursday
  * is the sort of thing somebody writes in about. */
+import { safeReturn, giftAidParams, returnUrls } from "./donate.js";
+
 export const ANCHOR_HOUR_UTC = 9;
 const FRIDAY = 5;                 /* Date.getUTCDay(): Sunday is 0 */
 
@@ -120,18 +122,26 @@ export function fridayCheckoutForm({ amount, fund, anchor, product, returnUrl })
   if (!AMOUNTS.includes(amt)) return { error: "That is not one of the amounts offered.", status: 400 };
   if (!Number.isInteger(anchor) || anchor <= 0) return { error: "No first Friday was worked out.", status: 500 };
 
-  const site = returnUrl || "https://taiyabahapp.ysbdesigns.uk/";
+  const base = safeReturn(returnUrl);
+  /* The first charge is the anchor itself; the screen shows the donor which
+     Friday that is, so success carries the date rather than making the app
+     work it out a second time. */
+  const onIso = new Date(anchor * 1000).toISOString().slice(0, 10);
   const form = {
     mode: "subscription",
     "subscription_data[billing_cycle_anchor]": String(anchor),
     "subscription_data[proration_behavior]": "none",
     client_reference_id: FUNDS.includes(String(fund || "")) ? String(fund) : "general",
-    success_url: site + "?gave=friday",
-    cancel_url: site + "?gave=cancelled",
+    /* Gift Aid lifts an eligible weekly gift by 25% at no cost to the donor,
+       and a claim needs the donor's address — so the question is asked and the
+       address collected, exactly as the one-off and monthly gifts do. */
+    billing_address_collection: "required",
+    ...returnUrls(base, "friday", { on: onIso }),
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "gbp",
     "line_items[0][price_data][unit_amount]": String(Number(amt) * 100),
     "line_items[0][price_data][recurring][interval]": "week",
+    ...giftAidParams(0),
   };
   if (product) form["line_items[0][price_data][product]"] = product;
   else form["line_items[0][price_data][product_data][name]"] = "Taiyabah Masjid — Jumuʿah donation";

@@ -42,6 +42,7 @@
 /** Re-exported rather than redeclared: one list, so the two routes cannot drift. */
 export { FUNDS } from "./friday.js";
 import { FUNDS } from "./friday.js";
+import { safeReturn, giftAidParams, returnUrls } from "./donate.js";
 
 /** How many days of giving one monthly charge stands for. See the header. */
 export const DAYS_PER_MONTH = 30;
@@ -77,21 +78,24 @@ export function dailyCheckoutForm({ perDay, fund, product, returnUrl }) {
   if (!PER_DAY.includes(per))
     return { error: "That is not one of the amounts offered.", status: 400 };
 
-  const site = returnUrl || "https://taiyabahapp.ysbdesigns.uk/";
+  const base = safeReturn(returnUrl);
   const form = {
     mode: "subscription",
     client_reference_id: FUNDS.includes(String(fund || "")) ? String(fund) : "general",
-    /* ?gave= marks how the donor came back. NOTHING READS IT: a thank-you
-       panel was built on it and taken out again, because it cluttered the
-       home page. The marker stays because Friday Pay has always set one and
-       the two routes should not differ for no reason — but do not assume
-       anything acts on it. */
-    success_url: site + "?gave=daily",
-    cancel_url: site + "?gave=cancelled",
+    /* Gift Aid, and the address a claim needs — the same question the other
+       gifts ask. */
+    billing_address_collection: "required",
+    /* ?gave=daily now DOES drive a thank-you: the confirmation overlay on the
+       web reads it (and the app reads it off the in-app browser's return).
+       The earlier panel that was taken out lived on the home page itself and
+       cluttered it; this one shows only on return from checkout and dismisses,
+       which is a different thing. */
+    ...returnUrls(base, "daily"),
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "gbp",
     "line_items[0][price_data][unit_amount]": String(monthlyPence(per)),
     "line_items[0][price_data][recurring][interval]": "month",
+    ...giftAidParams(0),
   };
   /* The receipt should say what the donor agreed to, in their words. A
      product named only "donation" leaves somebody staring at £30 on a
