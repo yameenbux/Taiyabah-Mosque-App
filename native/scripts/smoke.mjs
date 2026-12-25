@@ -577,10 +577,19 @@ if (iconsChecked) {
 
 /* ---------- everything on the home screen -------------------------------- */
 
-const TILES = ["Holy Qur'an", "Daily Adhkār", "Ṣaḥīḥ al-Bukhārī", "Qibla", "Madrasah",
-               "Nikāḥ Services", "Funeral Services", "Hall Booking", "Donate",
-               "Sadaqah & Lillah", "Charity Collections", "Join WhatsApp"];
-const HOME_ALSO = ["Listen live", "Today", "Services", "Full timetable"];
+/* The home tiles, in the order Home.jsx (src/screens/Home.jsx TILES) draws them
+ * — the committee's settled order, which check-screens.mjs holds against the
+ * website. Kept in step with that array by hand: this list had drifted (it
+ * named "Ṣaḥīḥ al-Bukhārī", long since replaced on the home grid by Videos,
+ * Hajj/Umrah and the Zakat calculator) and nothing caught it, because the smoke
+ * never once ran to this point — every prior run timed out in the APK build. */
+const TILES = ["Holy Qur'an", "Daily Adhkār", "Videos & bayaans", "Qibla", "Hajj / Umrah",
+               "Madrasah", "Nikāḥ Services", "Funeral Services", "Hall Booking",
+               "Zakat calculator", "Donate", "Sadaqah & Lillah", "Charity Collections",
+               "Join WhatsApp"];
+/* "Quick Links" is the section heading the home screen shows (home.services key,
+ * renamed from "Services"). */
+const HOME_ALSO = ["Listen live", "Today", "Quick Links", "Full timetable"];
 
 let found = 0;
 for (const want of [...HOME_ALSO, ...TILES]) {
