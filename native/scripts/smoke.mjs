@@ -634,7 +634,7 @@ else {
      home tiles (opened in the tile walk above), and this list — like TILES —
      had drifted, unseen because the smoke never ran this far before. */
   const ROWS = ["Full prayer timetable", "Ramadan",
-                "Admissions & Fees", "Holiday Planner", "Madrasah Portal",
+                "Admissions & Fees", "Children's classes", "Holiday Planner", "Madrasah Portal",
                 "About us", "Membership", "Find us", "Contact us", "Birth, Marriage & Death",
                 "Imams' Advice", "Education", "Notification settings",
                 "Privacy notice", "System Preferences",

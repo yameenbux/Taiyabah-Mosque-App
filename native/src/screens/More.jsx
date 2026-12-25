@@ -57,6 +57,15 @@ const GROUPS = [
   ]},
   { k: "marriage.madrasah", t: "Madrasah", rows: [
     { to: "Admissions", icon: "clipboard-outline",  k: "adm.admissions_fees",  t: "Admissions & Fees" },
+    /* NOT A WEBSITE DRAWER ROW. The Deeni Children's Programme used to be a
+       Google Form linked from a poster; the app now owns the registration
+       (db/190 → register_for_child_class), and the app is the only public
+       surface — the portal is admin-only. So this row has no twin in the
+       website drawer and no DRAWER glyph; it carries its own Ionicon and
+       falls through Row()'s svg→DRAWER→icon chain to it, exactly as Vacancies
+       does. Added deliberately, and written down, like the Help row below. */
+    { to: "ChildClasses", icon: "clipboard-outline", k: "childclass.childrens_classes", t: "Children’s classes",
+      note: { k: "childclass.register_note", t: "Register for the Deeni Children’s Programme" } },
     { to: "Holidays",   icon: "calendar-outline",   k: "hol.holiday_planner",  t: "Holiday Planner" },
     { to: "Portal",     icon: "log-in-outline",     k: "portals.madrasah_portal", t: "Madrasah Portal",
       note: { k: "portals.madrasah_signin", t: "Sign in with your madrasah account" },

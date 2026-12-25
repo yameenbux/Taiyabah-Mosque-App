@@ -64,6 +64,7 @@ import Marriage from "./screens/Marriage";
 import HallHire from "./screens/HallHire";
 import Advice from "./screens/Advice";
 import Collect from "./screens/Collect";
+import ChildClasses from "./screens/ChildClasses";
 import Alerts from "./screens/Alerts";
 import Prefs from "./screens/Prefs";
 import Help from "./screens/Help";
@@ -431,6 +432,7 @@ function Root() {
         <Stack.Screen name="Membership" component={MembershipScreen}
                       options={{ ...sheet, title: t("member.membership", "Membership") }} />
         <Stack.Screen name="Collect"   component={Collect}   options={{ ...sheet, title: t("collect.charity_collections", "Charity Collections") }} />
+        <Stack.Screen name="ChildClasses" component={ChildClasses} options={{ ...sheet, title: t("childclass.childrens_classes", "Children’s classes") }} />
 
         {/* settings */}
         <Stack.Screen name="Alerts"  component={Alerts}  options={page} />
