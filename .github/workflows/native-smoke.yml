@@ -116,14 +116,17 @@ jobs:
       - name: Make the debug build stand alone (embed the JS bundle)
         working-directory: native/android
         run: |
-          if grep -q 'debuggableVariants' app/build.gradle; then
-            perl -0pi -e 's/debuggableVariants\s*=\s*\[[^\]]*\]/debuggableVariants = []/' app/build.gradle
-          else
-            perl -0pi -e 's/\breact\s*\{/react {\n    debuggableVariants = []/' app/build.gradle
-          fi
-          grep -q 'debuggableVariants = \[\]' app/build.gradle \
-            || { echo "::error::could not set debuggableVariants — react block not found in generated build.gradle"; exit 1; }
-          grep -n debuggableVariants app/build.gradle
+          # Expo ships `// debuggableVariants = []` COMMENTED OUT in the generated
+          # react {} block. Uncomment it (that is what makes the debug apk bundle
+          # the JS and run without Metro); if that exact comment is not there,
+          # insert an active line into the react block instead. The checks below
+          # require a NON-comment line, so a commented example can never pass.
+          perl -0pi -e 's{^([ \t]*)//\s*debuggableVariants\s*=.*$}{${1}debuggableVariants = []}m' app/build.gradle
+          grep -qE '^[[:space:]]*debuggableVariants[[:space:]]*=[[:space:]]*\[\]' app/build.gradle \
+            || perl -0pi -e 's/\breact\s*\{/react {\n    debuggableVariants = []/' app/build.gradle
+          grep -qE '^[[:space:]]*debuggableVariants[[:space:]]*=[[:space:]]*\[\]' app/build.gradle \
+            || { echo "::error::debuggableVariants is not active in the generated build.gradle — the debug apk would not embed the JS bundle"; exit 1; }
+          grep -nE '^[[:space:]]*debuggableVariants|//[[:space:]]*debuggableVariants' app/build.gradle
 
       # DEBUG, not release. The smoke only needs the app to RUN on an emulator,
       # not to be shippable — so it skips R8/proguard, skips the release
