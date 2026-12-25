@@ -629,8 +629,12 @@ else {
   const menu = nodes(dump());
   shot("more");
   const GROUPS = ["Resources", "Madrasah", "The masjid", "Our services", "Settings"];
-  const ROWS = ["Full prayer timetable", "Videos & bayaans", "Hajj / Umrah", "Ramadan",
-                "Zakat calculator", "Admissions & Fees", "Holiday Planner", "Madrasah Portal",
+  /* The More-menu rows, mirroring src/screens/More.jsx. Videos & bayaans,
+     Hajj / Umrah and the Zakat calculator are NOT here: they were promoted to
+     home tiles (opened in the tile walk above), and this list — like TILES —
+     had drifted, unseen because the smoke never ran this far before. */
+  const ROWS = ["Full prayer timetable", "Ramadan",
+                "Admissions & Fees", "Holiday Planner", "Madrasah Portal",
                 "About us", "Membership", "Find us", "Contact us", "Birth, Marriage & Death",
                 "Imams' Advice", "Education", "Notification settings",
                 "Privacy notice", "System Preferences",
