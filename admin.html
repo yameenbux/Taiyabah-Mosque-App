@@ -310,6 +310,17 @@
         </div>
       </div>
 
+      <!-- Where the tap goes. A notification normally opens the app; set a
+           link and it opens that instead — a live stream, say — straight from
+           the notification, on a phone and on the web alike. Left blank,
+           nothing changes and the tap opens the app as before. -->
+      <div class="fieldrow" style="margin-bottom:4px">
+        <label class="fl" for="link">Link <span class="opt">optional</span></label>
+        <input type="url" id="link" inputmode="url" autocomplete="off"
+               placeholder="https://youtube.com/live/…">
+        <div class="counter" id="c-link">No link. Tapping the notification opens the app.</div>
+      </div>
+
       <div class="fieldrow" style="margin-bottom:0">
         <label class="fl" for="eventat">Event date <span class="opt" id="eventat-opt">optional</span></label>
         <input type="datetime-local" id="eventat">
@@ -430,7 +441,18 @@ const TEMPLATES = {
 };
 
 const $ = id => document.getElementById(id);
-const titleEl=$("title"), msgEl=$("msg");
+const titleEl=$("title"), msgEl=$("msg"), linkEl=$("link");
+
+/* The tap-through link, validated the same way the Worker's safeLink() does:
+   a full https address or nothing. Empty is fine — it just means the normal
+   in-app landing. The check mirrors the server so a bad link is caught here
+   with words, not there with a 400. */
+function linkRaw(){ return linkEl.value.trim(); }
+function linkOk(){
+  const s = linkRaw();
+  if(!s) return true;
+  try { return new URL(s).protocol === "https:"; } catch { return false; }
+}
 
 /* Events are the one topic the app plots on a calendar, so the date stops
    being optional the moment Events is chosen — said on the label rather
@@ -490,7 +512,12 @@ function update(){
     : `${m.length} characters · the first 120 show on a locked phone`;
   ct.classList.toggle("over", t.length>40);
   cm.classList.toggle("over", false);
-  $("send").disabled = !(t && m);
+  const lk=linkRaw(), lok=linkOk(), cl=$("c-link");
+  cl.textContent = !lk ? "No link. Tapping the notification opens the app."
+    : lok ? "Tapping the notification opens this link — on the app and the web."
+          : "That is not a full https:// web address.";
+  cl.classList.toggle("over", !!lk && !lok);
+  $("send").disabled = !(t && m && lok);
   updateGuard();
   waLive();
 }
@@ -1142,6 +1169,7 @@ $("send").addEventListener("click", async ()=>{
       image: posterData || undefined,
       image_w: posterDims.w, image_h: posterDims.h,
       event_at: $("eventat").value || undefined,
+      link: linkRaw() || undefined,
     });
     const r = { ...(res.sent || {}), id: res.notice && res.notice.id };
     if(res.sent && res.sent.sent === false){
@@ -1179,7 +1207,7 @@ $("send").addEventListener("click", async ()=>{
     waOffer({ title, body:msg, posterData:posterData || undefined,
               imageUrl:(res.notice && res.notice.image_url) || undefined,
               topic:inp.value });
-    titleEl.value=""; msgEl.value=""; update();
+    titleEl.value=""; msgEl.value=""; linkEl.value=""; update();
   }catch(e){
     if(/sign|401/i.test(e.message)){ setToken(""); showGate("Your session expired — please sign in again."); }
     else if(/not subscribed|no subscribers|included players/i.test(e.message)){
@@ -1209,6 +1237,9 @@ syncEventDateRequirement();
 const waCompose = () => { waPinned = false; update(); };
 titleEl.addEventListener("input",waCompose);
 msgEl.addEventListener("input",waCompose);
+/* The link changes neither the words nor the WhatsApp copy, so it needs only
+   a plain update() — to re-check validity and the Send button, not waCompose. */
+linkEl.addEventListener("input",update);
 
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 if(token()) showApp(); else showGate("");

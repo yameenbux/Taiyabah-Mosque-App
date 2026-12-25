@@ -16,7 +16,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { reminderPayload } from "../worker.js";
+import { reminderPayload, safeLink } from "../worker.js";
 
 const src = fs.readFileSync(path.resolve(import.meta.dirname, "../worker.js"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -73,7 +73,20 @@ test("an app destination is always the app's own scheme", () => {
      somewhere the app is sent. A web address in either branch is still
      caught, which is the whole point of the rule. */
   for (const m of src.matchAll(/\bapp_url:\s*([^\n,}]+)/g)) {
-    const expr = m[1].trim();
+    let expr = m[1].trim();
+    /* A send MAY put an explicit office link first: `link || <deeplink>`.
+       That link is the one sanctioned way a push sends someone out of the app
+       — admin-only, and https-validated by safeLink() before it is ever sent.
+       Only the identifier `link` may precede the deep link here; a hardcoded
+       address in its place would be an unvetted destination, the original
+       fault wearing yet another name. The deep-link branch is still checked in
+       full below, so a link that is dropped leaves the app pointed home. */
+    const alt = /^([A-Za-z_$][\w$]*)\s*\|\|\s*([\s\S]+)$/.exec(expr);
+    if (alt) {
+      assert.equal(alt[1], "link",
+        `app_url falls back through "${alt[1]}" — only the validated office link (link) may precede the deep link`);
+      expr = alt[2].trim();
+    }
     /* Split the ternary on ":" — but a deep link CONTAINS one, so the string
        literals are set aside first and put back after. Splitting the raw text
        tore `"taiyabah://notices"` into `"taiyabah` and `//notices"` and then
@@ -100,4 +113,35 @@ test("an app destination is always the app's own scheme", () => {
 test("the deep-link constants are deep links", () => {
   for (const m of src.matchAll(/const (APP_[A-Z_]+)\s*=\s*["'`]([^"'`]+)["'`]/g))
     assert.match(m[2], /^taiyabah:\/\/[a-z]+$/, `${m[1]} is not a deep link`);
+});
+
+/* The office link is the deliberate exception: a send can carry a live-stream
+   URL and the tap opens it, on every platform. The exception is only as safe
+   as what safeLink() lets through — so it lets through a full https address
+   and nothing else. */
+test("safeLink accepts a full https address and refuses everything else", () => {
+  assert.equal(safeLink("https://youtube.com/live/abc"), "https://youtube.com/live/abc");
+  assert.equal(safeLink("  https://m.youtube.com/watch?v=xYz  "),
+    "https://m.youtube.com/watch?v=xYz", "it trims surrounding space");
+  assert.equal(safeLink("http://youtube.com/live"), null, "plain http is refused — it is not secure");
+  assert.equal(safeLink("taiyabah://notices"), null, "a custom app scheme is not a web link");
+  assert.equal(safeLink("javascript:alert(1)"), null, "a script URL is refused");
+  assert.equal(safeLink("data:text/html,x"), null, "a data URL is refused");
+  assert.equal(safeLink("youtube.com/live"), null, "a bare host with no scheme does not parse");
+  assert.equal(safeLink("not a link"), null);
+  assert.equal(safeLink(""), null);
+  assert.equal(safeLink("   "), null);
+  assert.equal(safeLink(undefined), null);
+  assert.equal(safeLink("https://x.test/" + "a".repeat(500)), null, "an absurd length is refused");
+});
+
+test("an office link overrides BOTH destinations, never just one", () => {
+  /* A live-stream push that opened the stream in the browser but dropped the
+     app audience in the Notices tab would be the worst of both. In sendNotice
+     the link must take precedence on web_url AND app_url. */
+  const i = src.indexOf("async function sendNotice");
+  assert.ok(i >= 0, "sendNotice has moved — update this test");
+  const body = src.slice(i, src.indexOf("if (imageUrl)", i));
+  assert.match(body, /web_url:\s*link\s*\|\|/, "the office link must override web_url");
+  assert.match(body, /app_url:\s*link\s*\|\|/, "the office link must override app_url");
 });

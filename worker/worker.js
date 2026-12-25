@@ -138,7 +138,7 @@ const TOPICS = {
    drift, and what decides who a notification reaches is not a thing to test by
    resemblance. Cloudflare ignores named exports it was not asked for. */
 export { PREF_TAG, PREF_ORDER, PREF_MINUTES, LEGACY_FLAGS, TOPICS,
-         encodePrefs, decodePrefs, prefValues, anyOfFilter };
+         encodePrefs, decodePrefs, prefValues, anyOfFilter, safeLink };
 
 /* ---------------- helpers ---------------- */
 const enc = new TextEncoder();
@@ -725,9 +725,25 @@ async function deletePoster(env, url) {
   } catch { /* the notice failing is the thing worth reporting, not this */ }
 }
 
+/* An office-supplied tap-through link — a live-stream URL the masjid wants
+   people to open straight from the notification. It must be a full https web
+   address: a custom scheme, plain http, javascript:, data: or anything that
+   does not parse is refused here rather than pushed to every phone. Returns
+   the normalised address, or null. The 400-character ceiling is a sanity
+   bound, not a real link length. */
+function safeLink(raw) {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  if (!s || s.length > 400) return null;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (u.protocol !== "https:") return null;
+  return u.href;
+}
+
 /* The same targeting as any other send, plus the poster. Each platform names
    the field differently and ignores the others, so all three go every time. */
-async function sendNotice(env, { topic, title, body, imageUrl, id }) {
+async function sendNotice(env, { topic, title, body, imageUrl, id, link }) {
   const t = TOPICS[topic];
   /* Deep link to the notice itself, not just the tab. Safari web push — which
      is every subscriber while the app is a PWA rather than a wrapped native
@@ -738,8 +754,17 @@ async function sendNotice(env, { topic, title, body, imageUrl, id }) {
     headings: { en: title },
     contents: { en: body },
     filters: anyOfFilter(prefValues(t.idx)),
-    web_url: id ? `${SITE}/#notice=${id}` : `${SITE}/#notices`,
-    app_url: topic === "events" ? APP_EVENTS : APP_NOTICES,
+    /* Normally a tapped notice lands on the app's own ground — the notice's
+       page in a browser, the Notifications (or Events) tab in the app. But a
+       send MAY carry an explicit office `link`, and then BOTH channels point
+       at it. This is the one sanctioned way a push sends someone out of the
+       app: it is admin-only, deliberate, and the link is https-validated by
+       safeLink() before it ever reaches here. It overrides web_url and app_url
+       together, never just one — a live-stream push that reached the browser
+       but dumped the app audience in the Notices tab would be the worst of
+       both. destinations.test.mjs holds this exception to the deep-link rule. */
+    web_url: link || (id ? `${SITE}/#notice=${id}` : `${SITE}/#notices`),
+    app_url: link || (topic === "events" ? APP_EVENTS : APP_NOTICES),
   };
   if (imageUrl) {
     payload.big_picture = imageUrl;                 // Android
@@ -1357,6 +1382,14 @@ async function handle(request, env) {
          notification gets a readable opening rather than a wall cut mid-word. */
       const push = text.length > 180 ? text.slice(0, 177).replace(/\s+\S*$/, "") + "…" : text;
 
+      /* Optional: a live-stream (or any) link the tap should open instead of
+         the app. Empty means no link — the normal in-app landing. A non-empty
+         value that is not a full https address is a mistake worth catching
+         before it goes to every phone, not a silent no-op. */
+      const link = safeLink(body.link);
+      if (body.link && !link)
+        return json({ error: "That link must be a full https:// web address." }, 400, ch);
+
       let imageUrl = null, dims = {};
       if (typeof body.image === "string" && body.image.startsWith("data:")) {
         const up = await uploadPoster(env, body.image, url.origin);
@@ -1390,7 +1423,7 @@ async function handle(request, env) {
       }
 
       const sent = await sendNotice(env, {
-        topic, title, body: push, imageUrl,
+        topic, title, body: push, imageUrl, link,
         id: row.data && row.data.id,
       });
       return json({ ok: true, notice: row.data, sent }, 200, ch);
