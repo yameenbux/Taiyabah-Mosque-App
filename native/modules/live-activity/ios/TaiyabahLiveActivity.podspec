@@ -3,8 +3,8 @@ Pod::Spec.new do |s|
   s.version        = '1.0.0'
   s.summary        = 'Starts and ends the next-jamāʿah Live Activity.'
   s.description    = 'A thin wrapper over ActivityKit. No push, no server: the activity is started on the device and ticks itself.'
-  s.author         = 'Yameen Bux'
-  s.homepage       = 'https://taiyabahmasjid.org'
+  s.author         = 'Taiyabah Masjid'
+  s.homepage       = 'https://www.taiyabahmasjid.com'
   s.license        = { :type => 'Proprietary' }
   # MUST NOT exceed the app's own deployment target. Expo SDK 52 defaults to
   # iOS 15.1 and nothing in app.json raises it, so declaring 16.2 here made
