@@ -32,10 +32,27 @@ export async function ask() {
   return asked.status === "granted";
 }
 
+/* ARM RUNS ONE AT A TIME. Several callers re-arm — launch, every return to the
+ * foreground, a timetable change, first run, the Alerts screen — and before this
+ * they could overlap. arm() clears the WHOLE queue and only then schedules, so
+ * two overlapping calls could both clear before either scheduled, and both would
+ * then add the weekly Sūrah al-Kahf reminder: the phone ended up holding two,
+ * firing together on Friday morning — which is exactly what a congregant saw.
+ * A single promise chain serialises every call, so each one's clear runs after
+ * the previous one's schedule and the queue can never hold a second of anything.
+ * The chain swallows a prior rejection so one failed arm cannot wedge the rest,
+ * and each caller still gets its own result (or error) back. */
+let armChain = Promise.resolve();
+export function arm(reminders, extras = {}) {
+  const next = armChain.catch(() => {}).then(() => armImpl(reminders, extras));
+  armChain = next.catch(() => {});
+  return next;
+}
+
 /* `reminders` is {fajr: 15, zuhr: 0, …} — minutes before the jamāʿah, or absent
  * for off. Returns how many were armed, which is the only honest thing to show
  * on the settings screen. */
-export async function arm(reminders, extras = {}) {
+async function armImpl(reminders, extras = {}) {
   if (Platform.OS === "web") return 0;
   await Notifications.cancelAllScheduledNotificationsAsync();
 

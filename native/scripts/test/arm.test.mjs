@@ -90,6 +90,18 @@ test("Sūrah al-Kahf is a weekly trigger on Friday", async () => {
   assert.equal(req.content.title, "Sūrah al-Kahf");
 });
 
+test("overlapping arm() calls leave exactly one Sūrah al-Kahf, not two", async () => {
+  /* The duplicate a congregant reported. Launch, a return to the foreground and
+     a timetable change can each re-arm, and before arm() was serialised two of
+     them could both clear the queue before either scheduled — so BOTH added the
+     weekly Kahf and it fired twice on Friday morning. Fire two WITHOUT awaiting
+     the first (the real overlap); the phone must still hold exactly one. */
+  await Promise.all([arm({}, { kahf: true }), arm({}, { kahf: true })]);
+  const kahf = stub.log.scheduled.filter(r => r.content?.title === "Sūrah al-Kahf");
+  assert.equal(kahf.length, 1,
+    `two overlapping arms scheduled ${kahf.length} Kahf reminders — serialisation failed`);
+});
+
 test("every prayer in ORDER gets a reminder on at least one day", async () => {
   const { per } = plan({ jamaah: true, mins: 10, kahf: false });
   await arm(per, {});
