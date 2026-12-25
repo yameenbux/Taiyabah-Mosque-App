@@ -18,7 +18,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   EVENT_TOPIC, when, dayKey, isEvent, split, order, groupByDay,
-  daysWithEvents, openingMonth,
+  daysWithEvents, openingMonth, eventShareText,
 } from "../../src/events.js";
 
 const row = (o) => ({
@@ -152,4 +152,29 @@ test("the calendar opens on the month of the next event, not on an empty one", (
   //  No events whatsoever -> still this month, not a crash.
   const empty = openingMonth([], NOW);
   assert.equal(empty.getMonth(), NOW.getMonth());
+});
+
+const STORE = {
+  ios: "https://apps.apple.com/app/id6822250468",
+  android: "https://play.google.com/store/apps/details?id=com.taiyabahmasjid.app",
+};
+
+test("eventShareText carries the event, the masjid, and the STORE links — never the PWA", () => {
+  const txt = eventShareText(eidParty, STORE);
+  assert.ok(txt.includes("Eid party"), "the event title");
+  assert.ok(txt.includes("Taiyabah Masjid"), "names the masjid");
+  assert.ok(txt.includes("December"), "carries the date");
+  assert.ok(txt.includes(STORE.ios) && txt.includes(STORE.android),
+    "both store links, so the recipient can install on either platform");
+  //  The PWA is admin-only; sharing it with the public would be the bug.
+  assert.ok(!/ysbdesigns\.uk|taiyabahapp/.test(txt),
+    "must never share the admin-only PWA with the public");
+});
+
+test("eventShareText survives an undated poster, an empty store, and a missing item", () => {
+  const bare = eventShareText(undated, { ios: "", android: "" });
+  assert.ok(bare.includes("Old poster"), "still shows the title");
+  assert.ok(!bare.includes("Get the Taiyabah Masjid app"),
+    "no store block when there are no links");
+  assert.equal(typeof eventShareText(undefined, {}), "string", "a missing item does not throw");
 });

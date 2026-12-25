@@ -9,6 +9,8 @@
  "a11y.fifteen_minutes_later": "Fifteen minutes later",
  "a11y.fifteen_minutes_earlier": "Fifteen minutes earlier",
  "form.minutes": "Minutes",
+ "events.share_event": "Share this event",
+ "events.share": "Share",
  "rec.now_playing": "Recording",
  "rec.stop": "Stop",
  "report.thanks_title": "Thank you — that’s been sent",

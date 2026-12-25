@@ -115,3 +115,28 @@ export function openingMonth(rows, now = new Date()) {
   const d = upcoming.length ? when(upcoming[0]) : now;
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
+
+/** The message a congregant shares to family and socials from an event card:
+ *  what is on, when, where, and where to GET the app. The link is the store
+ *  listings — never the PWA, which is admin-only — because the public reaches
+ *  the masjid only through the App Store and Google Play. `store` ({ios,
+ *  android}) is passed in rather than imported, so this module keeps its
+ *  no-imports rule and the test can pin the exact text. */
+export function eventShareText(item, store) {
+  const d = when(item) || (item && item.created_at ? new Date(item.created_at) : null);
+  const date = isDate(d)
+    ? d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
+    : "";
+  const head = ["Taiyabah Masjid", date].filter(Boolean).join(" · ");
+  const lines = [
+    String((item && item.title) || "").trim(),
+    head,
+    String((item && item.body) || "").trim(),
+  ].filter(Boolean);
+  const get = store && (store.ios || store.android)
+    ? ["", "Get the Taiyabah Masjid app:",
+       store.ios ? `iPhone: ${store.ios}` : null,
+       store.android ? `Android: ${store.android}` : null].filter(l => l !== null).join("\n")
+    : "";
+  return (lines.join("\n") + get).trim();
+}

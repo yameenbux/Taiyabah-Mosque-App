@@ -20,7 +20,7 @@
  * nothing else.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, FlatList, RefreshControl, ActivityIndicator, Pressable } from "react-native";
+import { View, Text, FlatList, RefreshControl, ActivityIndicator, Pressable, Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,7 +32,8 @@ import { useTopBar } from "../barstyle";
 import { readList } from "../supabase";
 import { NoticeCard } from "../notice-card";
 import { monthYear, DOW } from "../dates";
-import { order, groupByDay, daysWithEvents, dayKey, openingMonth } from "../events";
+import { order, groupByDay, daysWithEvents, dayKey, openingMonth, eventShareText } from "../events";
+import { DEFAULT_STORE } from "../app-gate";
 import { Appear } from "../motion";
 
 /* The month grid. A dot, not a number badge: two events on one day is not a
@@ -142,6 +143,14 @@ export default function Events() {
     finally { setBusy(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  /* Hand an event to the phone's own share sheet, so a congregant can send it
+     to family or post it — which spreads the event AND the app (a reviewer's
+     ask). The message carries the store links, never the admin-only PWA. */
+  const shareEvent = useCallback(async (it) => {
+    try { await Share.share({ message: eventShareText(it, DEFAULT_STORE) }); }
+    catch { /* a cancelled share is not a failed one */ }
+  }, []);
 
   /* Open on the month of the next event rather than on today's — a calendar
      whose first screen has no dots on it looks broken even when it is right.
@@ -255,7 +264,7 @@ export default function Events() {
                 ? item.at.toLocaleDateString("en-GB",
                     { weekday: "long", day: "numeric", month: "long" })
                 : t("events.no_date_yet", "Date to be confirmed")}</Text>);
-        else el = <NoticeCard item={item.item} />;
+        else el = <NoticeCard item={item.item} onShare={() => shareEvent(item.item)} />;
         return <Appear index={index} animate={firstPaint.current && index < 12}>{el}</Appear>;
       }}
     />

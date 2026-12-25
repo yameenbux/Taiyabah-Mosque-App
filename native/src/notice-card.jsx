@@ -9,8 +9,10 @@
  */
 import React from "react";
 import { View, Text, Image, useWindowDimensions } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { C, F, SHADOW } from "./theme";
 import { useApp } from "./store";
+import { Press, tap } from "./ui";
 
 /* The red ground that appears behind a swiped card. */
 export function ClearAction({ label, left }) {
@@ -24,7 +26,7 @@ export function ClearAction({ label, left }) {
   );
 }
 
-export function NoticeCard({ item, isNew, onClear }) {
+export function NoticeCard({ item, isNew, onClear, onShare }) {
   const { t, fs, rtl } = useApp();
   /* THE POSTER BOX IS FULL WIDTH AND THE POSTER SITS IN THE MIDDLE OF IT.
    *
@@ -104,6 +106,24 @@ export function NoticeCard({ item, isNew, onClear }) {
             {!!item.body && (
               <Text style={{ fontFamily: F.sans, fontSize: fs(13.5), lineHeight: fs(22), color: C.muted,
                              textAlign: rtl ? "right" : "left" }}>{item.body}</Text>)}
+            {/* Share — only where a caller supplies the handler, which is the
+               Events screen (an event is a thing worth telling family about);
+               the Notifications tab passes none, so it does not appear there.
+               The link it shares is the store listing, so the recipient gets
+               the app — the only thing the public uses. */}
+            {!!onShare && (
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", marginTop: 13 }}>
+                <Press onPress={() => { tap(); onShare(); }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("events.share_event", "Share this event")}
+                  style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7,
+                           minHeight: 44, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 11,
+                           borderWidth: 1, borderColor: C.line, backgroundColor: C.paper }}>
+                  <Ionicons name="share-outline" size={16} color={C.brand600} />
+                  <Text style={{ fontFamily: F.sansBold, fontSize: fs(13), color: C.brand600 }}>
+                    {t("events.share", "Share")}</Text>
+                </Press>
+              </View>)}
           </View>
         </View>);
 }
