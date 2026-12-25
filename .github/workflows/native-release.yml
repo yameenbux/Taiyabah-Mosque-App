@@ -48,7 +48,12 @@ on:
 jobs:
   bundle:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A release AAB is a full cold, multi-architecture, -O2 native compile of
+    # bundleRelease + assembleRelease — the same ~80-min-plus native build the
+    # smoke sidesteps with a debug apk. 45 min could not fit it (it cancelled
+    # mid "Build the app bundle"); this is a manual, infrequent release job, so a
+    # generous ceiling is the right trade. It uses only the time it needs.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
