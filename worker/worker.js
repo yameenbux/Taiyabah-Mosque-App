@@ -23,6 +23,7 @@ import { note, flush, due } from "./src/usage.js";
 import { nextFridayAnchor, describeAnchor, fridayCheckoutForm } from "./src/friday.js";
 import { dailyCheckoutForm, monthlyPence } from "./src/daily.js";
 import { onceCheckoutForm, monthlyCheckoutForm } from "./src/donate.js";
+import { timetableUrl, timetableCoverage, LOOKAHEAD_DAYS } from "./src/timetable.js";
 import { RECORDINGS_BASE, parseRecordings, parseCategories,
          isCategoryPath, categoryName, DEFAULT_CATEGORIES } from "./src/recordings.js";
 
@@ -374,12 +375,17 @@ async function runPrune(env) {
    succeeds, today's date is simply not in it, and the run returns
    { skipped: "no timetable entry for ..." } every minute, for ever, telling
    nobody. A run that asks for the year it is in gets a 404 it can report. */
-const TIMETABLE_BASE = "https://taiyabahapp.ysbdesigns.uk/data/timetable-";
-const timetableUrl = (year) => `${TIMETABLE_BASE}${year}.json`;
-
 /* Read the dataset and say where it ends. Used by the reminder run and by
    /api/health, so "when do the reminders stop" has an answer somebody can go
-   and look at rather than a date in a README. */
+   and look at rather than a date in a README.
+
+   COVERAGE LOOKS AHEAD. When this year is nearly out, it checks whether next
+   year's timetable is already published and, if it is, reports coverage running
+   to next year's end — because on 1 January the run rolls to that file by
+   itself and the reminders never actually stop. Without this the admin banner
+   warned every December about a timetable that was already in place. The run
+   still reads THIS year's `data` for today; only the reported coverage extends.
+   See src/timetable.js. */
 async function timetableState() {
   const { date } = londonNow();
   const year = Number(date.slice(0, 4));
@@ -391,9 +397,21 @@ async function timetableState() {
     const data = await res.json();
     const days = Object.keys(data.days || {}).sort();
     if (!days.length) return { year, error: "timetable has no days in it" };
-    const last = days[days.length - 1];
-    const daysLeft = Math.round((Date.parse(last + "T12:00:00Z") - Date.parse(date + "T12:00:00Z")) / 86400000);
-    return { year, lastDate: last, daysLeft, exhausted: daysLeft < 0, today: date, data };
+
+    /* Peek at next year only when this one is nearly out, so a normal day does
+       not pay for a second fetch. A failure to read it just means no look-ahead
+       — this year's figure stands. */
+    let nextDays = null;
+    const thisLeft = Math.round((Date.parse(days[days.length - 1] + "T12:00:00Z") - Date.parse(date + "T12:00:00Z")) / 86400000);
+    if (thisLeft <= LOOKAHEAD_DAYS) {
+      try {
+        const nres = await fetch(timetableUrl(year + 1), { cf: { cacheTtl: 0 } });
+        if (nres.ok) nextDays = Object.keys(((await nres.json()).days) || {}).sort();
+      } catch { /* next year not reachable — fall back to this year's figure */ }
+    }
+
+    const cov = timetableCoverage(date, days, nextDays);
+    return { year, lastDate: cov.lastDate, daysLeft: cov.daysLeft, exhausted: cov.exhausted, today: date, data };
   } catch (e) {
     return { year, error: e.message };
   }
