@@ -1338,6 +1338,8 @@
  "form.minutes": "Minutes",
  "ui.reference": "Reference",
  "notices.clear": "Clear",
+ "events.share_event": "Share this event",
+ "events.share": "Share",
  "rec.now_playing": "Recording",
  "rec.pause": "Pause",
  "rec.stop": "Stop",
