@@ -27,6 +27,23 @@
  *   air bar's square does: finished, not held. It also means the next play
  *   reconnects rather than resuming a buffer that has gone stale — on a LIVE
  *   stream a resumed buffer is the wrong audio, played late.
+ *
+ * IT RECONNECTS ITSELF. A live stream over a phone drops all the time — a lift,
+ * a thick wall, the network handing off between cells — and expo-audio reports
+ * every one of those the same way it reports the masjid going off air: a
+ * didJustFinish on the player. The old code treated that one event as "the
+ * broadcast ended", went idle, and left the listener to notice and tap play
+ * again. Over a three-hour event that reads as "it keeps stopping", because it
+ * does. So a drop that happens WHILE THE LISTENER STILL WANTS IT PLAYING now
+ * tears the player down and builds a fresh one, a few times, with a growing
+ * gap between tries — the right move on a live stream, where you want the
+ * CURRENT audio back, not a resumed stale buffer. wantPlay.current is the whole
+ * distinction: a pause or stop clears it, so a deliberate stop never triggers a
+ * reconnect, and only an unwanted drop does. If the stream really is off air the
+ * reconnects find nothing, finish at once, and after MAX_RETRIES it gives up to
+ * the "Not broadcasting" state rather than hammering the server forever. While
+ * it is trying, the state is "loading", which the Live screen and the On air bar
+ * already show as "Connecting…" — so the listener sees it working, not dead.
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
@@ -34,6 +51,14 @@ import { claimAudio, releaseAudio } from "./audio-bus";
 import { breadcrumb } from "./diagnostics";
 
 export const LIVE_URL = "https://taiyabahmbolton.radioca.st/;";
+
+/* How hard it tries to climb back onto a dropped stream before it gives up, and
+   how long it waits between tries. The first retry is quick, because most drops
+   are a one-second blip and the listener wants the audio straight back; later
+   ones back off so a stream that is genuinely off air is not hammered. Roughly
+   0.9s, 1.5s, 2.6s, 4.4s, 7.5s, 10s — about half a minute of trying in all. */
+const MAX_RETRIES = 6;
+const backoff = n => Math.min(10000, Math.round(900 * Math.pow(1.7, n - 1)));
 
 const Ctx = createContext(null);
 
@@ -45,10 +70,27 @@ const LIVE_META = { title: "Taiyabah Masjid", artist: "Live broadcast" };
 export function LiveAudioProvider({ children }) {
   const player = useRef(null);
   const sub = useRef(null);
-  /* idle | loading | playing | error — the same four Live has always had. */
+  /* idle | loading | playing | error — the same four Live has always had.
+     "loading" now also covers a reconnect in flight, which reads as "Connecting…". */
   const [state, setState] = useState("idle");
   const [vol, setVol] = useState(1);
   const level = useRef(1);
+
+  /* Does the listener want sound right now? Set by play(), cleared by pause()
+     and stop(). A drop only reconnects while this is true, so a deliberate stop
+     is never fought by the reconnector. */
+  const wantPlay = useRef(false);
+  /* Consecutive reconnect attempts since audio last actually played; reset to 0
+     the moment a status update reports real playback. */
+  const attempts = useRef(0);
+  const retryTimer = useRef(null);
+  /* reconnect lives in a ref so connect()'s status listener can call it without
+     the two useCallbacks having to reference each other in a cycle. */
+  const reconnectRef = useRef(() => {});
+
+  const clearRetry = () => {
+    if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
+  };
 
   useEffect(() => {
     /* Set once for the app: play in silent mode, keep going in the background,
@@ -57,11 +99,18 @@ export function LiveAudioProvider({ children }) {
        below inherits this mode. */
     setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: "doNotMix" })
       .catch(() => {});
+    /* No cleanup is returned here on purpose: this provider lives for the whole
+       life of the app, and a cleanup on its mount effect was the shape of the
+       bug that used to stop the radio on navigation. The retry timer is cleared
+       wherever it matters — teardown(), stop(), pause(), play() and the
+       reconnect scheduler — so it never needs tearing down on unmount. */
   }, []);
 
-  /* Drop the player and its lock-screen controls. Pulled out so stop() and a
-     fresh play() share one teardown and neither can leave a listener behind. */
+  /* Drop the player and its lock-screen controls. Pulled out so stop(), a fresh
+     play() and every reconnect share one teardown and none can leave a listener
+     or a pending retry behind. */
   const teardown = useCallback(() => {
+    if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
     try { sub.current?.remove?.(); } catch {}
     sub.current = null;
     const p = player.current;
@@ -82,30 +131,35 @@ export function LiveAudioProvider({ children }) {
   }, []);
 
   const stop = useCallback(async () => {
+    wantPlay.current = false;
+    attempts.current = 0;
     releaseAudio(stop);
     setState("idle");
     teardown();
   }, [teardown]);
 
-  const play = useCallback(async () => {
-    setState("loading");
-    /* Take the phone's one audio output before opening the stream — this stops a
-       recording that was playing, through src/audio-bus.js, without this file
-       knowing a recordings player exists. */
-    claimAudio(stop);
+  /* Build a fresh player on the stream and start it. Used by the first play()
+     and by every reconnect — both want a brand-new connection to the LIVE edge,
+     never a resumed buffer. State is driven by the status listener, not set
+     optimistically here, so the UI shows "Connecting…" until audio truly flows. */
+  const connect = useCallback(() => {
+    teardown();
     try {
-      /* Already loaded — paused rather than torn down — so this is a resume. */
-      if (player.current) { player.current.play(); setState("playing"); return; }
       const p = createAudioPlayer({ uri: LIVE_URL }, { updateInterval: 500, keepAudioSessionActive: true });
       player.current = p;
       try { p.volume = level.current; } catch {}
       sub.current = p.addListener("playbackStatusUpdate", st => {
         if (!st) return;
-        /* The masjid going off air, or the connection dropping mid-bayaan.
-           Idle rather than an error: nothing is broken, there is simply nothing
-           being broadcast, and the bar should go. */
-        if (st.didJustFinish) { setState("idle"); return; }
-        if (st.playing) { setState("playing"); return; }
+        /* Real audio is flowing: clear the retry counter and any pending retry. */
+        if (st.playing) { attempts.current = 0; clearRetry(); setState("playing"); return; }
+        /* The masjid going off air, OR the connection dropping mid-bayaan — the
+           two are indistinguishable here. If the listener still wants it, climb
+           back on; only when they have paused/stopped does this mean idle. */
+        if (st.didJustFinish) {
+          if (wantPlay.current) reconnectRef.current();
+          else setState("idle");
+          return;
+        }
         /* Loaded but not playing is a pause — including a pause pressed on the
            lock screen while the app is in the background. Keep the app in step
            with it so the bar and the Live button are not left saying "playing". */
@@ -113,17 +167,55 @@ export function LiveAudioProvider({ children }) {
       });
       p.play();
       try { p.setActiveForLockScreen(true, LIVE_META, { showSeekForward: false, showSeekBackward: false }); } catch {}
-      breadcrumb("live: play");
-      setState("playing");
     } catch {
-      setState("error");
-      breadcrumb("live: play failed");
+      /* Could not even open the player. Treat it as a drop so the backoff takes
+         over while the listener wants sound; otherwise surface the error. */
+      if (wantPlay.current) reconnectRef.current();
+      else setState("error");
     }
-  }, [stop]);
+  }, [teardown]);
+
+  /* Schedule the next reconnect, or give up. Reassigned every render so it always
+     closes over the latest connect(); it only ever touches refs, so that is safe. */
+  reconnectRef.current = () => {
+    if (!wantPlay.current) return;
+    clearRetry();
+    if (attempts.current >= MAX_RETRIES) {
+      /* The stream stayed down across every try — stop fighting it and let the
+         screen say "Not broadcasting". A later tap of play() starts clean. */
+      wantPlay.current = false;
+      teardown();
+      setState("error");
+      breadcrumb("live: gave up reconnecting");
+      return;
+    }
+    attempts.current += 1;
+    setState("loading");
+    breadcrumb("live: reconnect " + attempts.current);
+    retryTimer.current = setTimeout(() => { retryTimer.current = null; connect(); }, backoff(attempts.current));
+  };
+
+  const play = useCallback(async () => {
+    wantPlay.current = true;
+    attempts.current = 0;
+    clearRetry();
+    setState("loading");
+    /* Take the phone's one audio output before opening the stream — this stops a
+       recording that was playing, through src/audio-bus.js, without this file
+       knowing a recordings player exists. */
+    claimAudio(stop);
+    /* Already loaded — paused rather than torn down — so this is a resume. */
+    if (player.current) { try { player.current.play(); } catch {} setState("playing"); return; }
+    connect();
+    breadcrumb("live: play");
+  }, [stop, connect]);
 
   const pause = useCallback(async () => {
-    /* Keep the player and the lock-screen controls so it can be resumed from
-       either; only stop() tears them down. */
+    /* The listener chose silence: stop any reconnect in flight and do not start
+       one for the pause's own didJustFinish. Keep the player and the lock-screen
+       controls so it can be resumed from either; only stop() tears them down. */
+    wantPlay.current = false;
+    clearRetry();
     try { player.current?.pause(); } catch {}
     setState("idle");
   }, []);
