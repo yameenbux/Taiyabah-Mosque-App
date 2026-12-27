@@ -44,6 +44,19 @@
  * the "Not broadcasting" state rather than hammering the server forever. While
  * it is trying, the state is "loading", which the Live screen and the On air bar
  * already show as "Connecting…" — so the listener sees it working, not dead.
+ *
+ * TWO SOURCES, eMASJID FIRST. The masjid also broadcasts through eMasjid Live,
+ * which its events increasingly use. On play — and on every reconnect — the app
+ * asks eMasjid whether a broadcast is on: if it is, it plays eMasjid's stream;
+ * if not, it falls back to the masjid's own radio (LIVE_URL). eMasjid is only
+ * read to learn the CURRENT stream URL; the audio still plays through the native
+ * player here, so lock-screen controls and background playback are the same
+ * whichever source is live. eMasjid publishes the live URL into its miniplayer
+ * page only while a broadcast is on, so a <source> there is how we know it is
+ * live; an offline page, an error or a slow answer all fall back to the radio,
+ * and the lookup is capped so pressing play never hangs on it. resolveStreamUrl()
+ * is the whole of that choice; forceRadio drops eMasjid for the session if it
+ * claims to be live but its stream will not actually play.
  */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
@@ -51,6 +64,14 @@ import { claimAudio, releaseAudio } from "./audio-bus";
 import { breadcrumb } from "./diagnostics";
 
 export const LIVE_URL = "https://taiyabahmbolton.radioca.st/;";
+
+/* The masjid also broadcasts through eMasjid Live. RADIO_URL (the line above) is
+   the fallback; EMASJID_MINIPLAYER is the page eMasjid renders its live stream
+   into while a broadcast is on. The lookup is capped so pressing play never hangs
+   on eMasjid being slow or unreachable. */
+const RADIO_URL = LIVE_URL;
+const EMASJID_MINIPLAYER = "https://emasjidlive.co.uk/miniplayer/taiyabahmasjid";
+const SOURCE_TIMEOUT = 3500;
 
 /* How hard it tries to climb back onto a dropped stream before it gives up, and
    how long it waits between tries. The first retry is quick, because most drops
@@ -67,12 +88,46 @@ const Ctx = createContext(null);
    the same in every language, and the lock screen is chrome, not content. */
 const LIVE_META = { title: "Taiyabah Masjid", artist: "Live broadcast" };
 
+/* eMasjid's stream URL can be absolute, protocol-relative, or site-relative;
+   make it a full https URL the player can open either way. */
+const absolutize = u =>
+  !u ? u
+    : u.startsWith("//") ? "https:" + u
+    : u.startsWith("/") ? "https://emasjidlive.co.uk" + u
+    : u;
+
+/* Ask eMasjid whether it is live and, if so, hand back ITS stream; otherwise the
+   masjid's own radio. The miniplayer page is tiny and carries a <source> only
+   while a broadcast is on, so a match means live. Any slow answer, error or
+   offline page falls back to the radio, and the fetch is capped (SOURCE_TIMEOUT)
+   so play() never hangs on it. preferRadio short-circuits to the radio once
+   eMasjid has proved unplayable this session. */
+async function resolveStreamUrl(preferRadio) {
+  if (preferRadio) return { url: RADIO_URL, source: "radio" };
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), SOURCE_TIMEOUT);
+    let html = "";
+    try {
+      const res = await fetch(EMASJID_MINIPLAYER, { signal: ctrl.signal, headers: { Accept: "text/html" } });
+      html = await res.text();
+    } finally { clearTimeout(timer); }
+    const m = html.match(/<source[^>]+src="([^"]+)"/i) || html.match(/<audio[^>]+src="([^"]+)"/i);
+    if (m && m[1]) return { url: absolutize(m[1]), source: "emasjid" };
+  } catch {}
+  return { url: RADIO_URL, source: "radio" };
+}
+
 export function LiveAudioProvider({ children }) {
   const player = useRef(null);
   const sub = useRef(null);
   /* idle | loading | playing | error — the same four Live has always had.
      "loading" now also covers a reconnect in flight, which reads as "Connecting…". */
   const [state, setState] = useState("idle");
+  /* Which source is actually playing right now, for the UI to label: "emasjid"
+     while eMasjid's stream is on, "radio" on the fallback, null when silent.
+     A state, not the activeSource ref, because the screen has to re-render. */
+  const [source, setSource] = useState(null);
   const [vol, setVol] = useState(1);
   const level = useRef(1);
 
@@ -87,6 +142,14 @@ export function LiveAudioProvider({ children }) {
   /* reconnect lives in a ref so connect()'s status listener can call it without
      the two useCallbacks having to reference each other in a cycle. */
   const reconnectRef = useRef(() => {});
+
+  /* Which source the current player is on ("emasjid" | "radio"), whether eMasjid
+     has actually played this session, how many times it was picked but never
+     played, and whether to stop trusting it for the rest of this session. */
+  const activeSource = useRef("radio");
+  const emasjidOk = useRef(false);
+  const emasjidFails = useRef(0);
+  const forceRadio = useRef(false);
 
   const clearRetry = () => {
     if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
@@ -135,6 +198,7 @@ export function LiveAudioProvider({ children }) {
     attempts.current = 0;
     releaseAudio(stop);
     setState("idle");
+    setSource(null);
     teardown();
   }, [teardown]);
 
@@ -142,16 +206,29 @@ export function LiveAudioProvider({ children }) {
      and by every reconnect — both want a brand-new connection to the LIVE edge,
      never a resumed buffer. State is driven by the status listener, not set
      optimistically here, so the UI shows "Connecting…" until audio truly flows. */
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     teardown();
+    /* Ask eMasjid first (unless it has already proved unplayable this session),
+       falling back to the radio. The lookup is capped, so this adds at most a
+       short "Connecting…" before audio, never an open-ended hang. */
+    const { url, source } = await resolveStreamUrl(forceRadio.current);
+    /* The listener may have paused or stopped during the lookup. */
+    if (!wantPlay.current) return;
+    activeSource.current = source;
     try {
-      const p = createAudioPlayer({ uri: LIVE_URL }, { updateInterval: 500, keepAudioSessionActive: true });
+      const p = createAudioPlayer({ uri: url }, { updateInterval: 500, keepAudioSessionActive: true });
       player.current = p;
       try { p.volume = level.current; } catch {}
       sub.current = p.addListener("playbackStatusUpdate", st => {
         if (!st) return;
-        /* Real audio is flowing: clear the retry counter and any pending retry. */
-        if (st.playing) { attempts.current = 0; clearRetry(); setState("playing"); return; }
+        /* Real audio is flowing: clear the retry counter and any pending retry.
+           Note that eMasjid actually plays, so a later drop still retries it. */
+        if (st.playing) {
+          attempts.current = 0;
+          if (activeSource.current === "emasjid") emasjidOk.current = true;
+          setSource(activeSource.current);
+          clearRetry(); setState("playing"); return;
+        }
         /* The masjid going off air, OR the connection dropping mid-bayaan — the
            two are indistinguishable here. If the listener still wants it, climb
            back on; only when they have paused/stopped does this mean idle. */
@@ -180,6 +257,14 @@ export function LiveAudioProvider({ children }) {
   reconnectRef.current = () => {
     if (!wantPlay.current) return;
     clearRetry();
+    /* If eMasjid claimed to be live but its stream never actually played, after a
+       couple of tries stop trusting it for the rest of this session and use the
+       radio instead. A clean off-air eMasjid needs no help here: its miniplayer
+       drops the <source>, so resolveStreamUrl already falls back on its own. */
+    if (activeSource.current === "emasjid" && !emasjidOk.current) {
+      emasjidFails.current += 1;
+      if (emasjidFails.current >= 2) forceRadio.current = true;
+    }
     if (attempts.current >= MAX_RETRIES) {
       /* The stream stayed down across every try — stop fighting it and let the
          screen say "Not broadcasting". A later tap of play() starts clean. */
@@ -198,6 +283,11 @@ export function LiveAudioProvider({ children }) {
   const play = useCallback(async () => {
     wantPlay.current = true;
     attempts.current = 0;
+    /* A fresh tap starts the source choice over: try eMasjid again, and forget
+       any earlier failure that pushed this session onto the radio. */
+    emasjidFails.current = 0;
+    emasjidOk.current = false;
+    forceRadio.current = false;
     clearRetry();
     setState("loading");
     /* Take the phone's one audio output before opening the stream — this stops a
@@ -226,7 +316,7 @@ export function LiveAudioProvider({ children }) {
   }, [state, pause, play]);
 
   return (
-    <Ctx.Provider value={{ state, playing: state === "playing", vol, setVolume, play, pause, stop, toggle }}>
+    <Ctx.Provider value={{ state, playing: state === "playing", source, vol, setVolume, play, pause, stop, toggle }}>
       {children}
     </Ctx.Provider>
   );
@@ -237,7 +327,7 @@ export function LiveAudioProvider({ children }) {
  * dead player rather than throwing — the one thing that must never take the app
  * down is a bar in the corner, and a screen in a test harness has no provider.
  */
-const SILENT = { state: "idle", playing: false, vol: 1, setVolume() {}, play() {}, pause() {}, stop() {}, toggle() {} };
+const SILENT = { state: "idle", playing: false, source: null, vol: 1, setVolume() {}, play() {}, pause() {}, stop() {}, toggle() {} };
 export function useLiveAudio() {
   return useContext(Ctx) || SILENT;
 }

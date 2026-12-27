@@ -16,7 +16,7 @@ window.LANG_PACK = {
  "name": "اردو",
  "nameEn": "Urdu",
  "dir": "rtl",
- "version": "06cc17b3f915",
+ "version": "cecb2a60f65e",
  "strings": {
   "menu.settings": "ترتیبات",
   "menu.resources": "وسائل",
@@ -499,6 +499,7 @@ window.LANG_PACK = {
   "zakat.below_nisab": "آپ کی دولت {nisab} کے نصاب سے <b>کم</b> ہے، اس لیے زکوٰۃ واجب نہیں۔ آپ چاہیں تو صدقہ دے سکتے ہیں۔",
   "zakat.above_nisab": "آپ کی دولت {nisab} کے نصاب سے <b>زیادہ</b> ہے۔ اگر یہ مقدار پورے ایک قمری سال سے آپ کے پاس ہے تو زکوٰۃ واجب ہے۔",
   "live.on_air": "نشریات جاری",
+  "live.via_emasjid": "eMasjid Live کے ذریعے",
   "live.paused": "روکا گیا",
   "live.unavailable": "نشریات دستیاب نہیں",
   "live.from_the_masjid": "مسجد سے براہِ راست",

@@ -16,7 +16,7 @@ window.LANG_PACK = {
  "name": "العربية",
  "nameEn": "Arabic",
  "dir": "rtl",
- "version": "6ecbfcf687d0",
+ "version": "5f98bc277018",
  "strings": {
   "menu.settings": "الإعدادات",
   "menu.resources": "الموارد",
@@ -499,6 +499,7 @@ window.LANG_PACK = {
   "zakat.below_nisab": "مالك <b>دون</b> نصاب {nisab}، فلا تجب عليك الزكاة. ولك أن تتصدّق إن شئت.",
   "zakat.above_nisab": "مالك <b>فوق</b> نصاب {nisab}. فتجب الزكاة إن مضى على هذا القدر حول قمري كامل.",
   "live.on_air": "على الهواء",
+  "live.via_emasjid": "عبر eMasjid Live",
   "live.paused": "متوقف مؤقتًا",
   "live.unavailable": "البث غير متاح",
   "live.from_the_masjid": "بث مباشر من المسجد",

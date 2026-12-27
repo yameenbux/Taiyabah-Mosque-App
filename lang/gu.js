@@ -16,7 +16,7 @@ window.LANG_PACK = {
  "name": "ગુજરાતી",
  "nameEn": "Gujarati",
  "dir": "ltr",
- "version": "9579e329cc39",
+ "version": "55d47e72c4b2",
  "strings": {
   "menu.settings": "સેટિંગ્સ",
   "menu.resources": "સંસાધનો",
@@ -499,6 +499,7 @@ window.LANG_PACK = {
   "zakat.below_nisab": "તમારી સંપત્તિ {nisab}ના નિસાબથી <b>ઓછી</b> છે, તેથી ઝકાત વાજિબ નથી. તમે ઇચ્છો તો સદકો આપી શકો છો.",
   "zakat.above_nisab": "તમારી સંપત્તિ {nisab}ના નિસાબથી <b>વધુ</b> છે. જો આ રકમ પૂરા એક ચંદ્ર વર્ષથી તમારી પાસે હોય તો ઝકાત વાજિબ છે.",
   "live.on_air": "પ્રસારણ ચાલુ",
+  "live.via_emasjid": "eMasjid Live દ્વારા",
   "live.paused": "થોભાવેલ",
   "live.unavailable": "પ્રસારણ ઉપલબ્ધ નથી",
   "live.from_the_masjid": "મસ્જિદથી લાઇવ",

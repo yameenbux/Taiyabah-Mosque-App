@@ -51,13 +51,18 @@ const RE = /https?:\/\/[^\s"'<>)\\`]+/g;
  *   · the two feeds Zakat reads for metal prices, which the website asks its
  *     own worker for;
  *   · the app's own store listings, which the update gate opens when a release
- *     must be installed — the website does not link to its own app's stores. */
+ *     must be installed — the website does not link to its own app's stores;
+ *   · eMasjid Live, the masjid's other broadcast platform: the live player reads
+ *     its miniplayer page to learn the current stream URL (live-audio.jsx). That
+ *     is an endpoint the app fetches, not a page the website sends anyone to, so
+ *     like the bullion feed it lives here rather than on the site. */
 const ALLOWED = [
   "https://taiyabahapp.ysbdesigns.uk",
   "https://donate.stripe.com/aFaeVd37egCs2x8eZEf3a0b?client_reference_id=general",
   "https://www.bullionbypost.co.uk/gold-price/gold-price-per-gram/",
   "https://apps.apple.com/app/id6822250468",
   "https://play.google.com/store/apps/details?id=com.taiyabahmasjid.app",
+  "https://emasjidlive.co.uk",
 ];
 
 const links = new Map();

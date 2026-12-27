@@ -473,6 +473,7 @@
  "zakat.below_nisab": "مالك *دون* نصاب {nisab}، فلا تجب عليك الزكاة. ولك أن تتصدّق إن شئت.",
  "zakat.above_nisab": "مالك *فوق* نصاب {nisab}. فتجب الزكاة إن مضى على هذا القدر حول قمري كامل.",
  "live.on_air": "على الهواء",
+ "live.via_emasjid": "عبر eMasjid Live",
  "live.paused": "متوقف مؤقتًا",
  "live.unavailable": "البث غير متاح",
  "live.from_the_masjid": "بث مباشر من المسجد",

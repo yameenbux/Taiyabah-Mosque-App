@@ -91,7 +91,7 @@ function Eq({ playing }) {
 
 export default function Live({ navigation }) {
   const { t, fs, rtl } = useApp();
-  const { state, vol, setVolume, toggle: playPause } = useLiveAudio();
+  const { state, source, vol, setVolume, toggle: playPause } = useLiveAudio();
   const barW = useRef(1);
   const setFrom = x => setVolume(x / (barW.current || 1));
   const pan = useRef(PanResponder.create({
@@ -143,16 +143,28 @@ export default function Live({ navigation }) {
 
         {/* The status pill is quiet until the stream is on air: an outline with a
             neutral dot for Ready/paused, going solid gold only while playing, so
-            it never reads as "live" when it is not. */}
-        <View style={{ zIndex: 3, flexDirection: "row", alignItems: "center", gap: 7,
-                       borderRadius: R.pill, paddingHorizontal: 13, paddingVertical: 5, marginBottom: 12,
-                       borderWidth: 1, borderColor: playing ? "transparent" : "rgba(255,255,255,.18)",
-                       backgroundColor: playing ? C.goldBright : "rgba(20,3,12,.5)" }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3,
-                         backgroundColor: playing ? C.danger : loading ? C.gold
-                                        : state === "error" ? C.danger : C.muted }} />
-          <Text style={{ fontFamily: F.sansBold, fontSize: fs(10), letterSpacing: 1.8,
-                         textTransform: "uppercase", color: playing ? C.brand900 : C.cream }}>{label}</Text>
+            it never reads as "live" when it is not. The 12 below the pill moved
+            to this wrapper, so the pill is pixel-for-pixel what it was and the
+            eMasjid caption, when it shows, sits in that same gap. */}
+        <View style={{ zIndex: 3, alignItems: "center", marginBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 7,
+                         borderRadius: R.pill, paddingHorizontal: 13, paddingVertical: 5,
+                         borderWidth: 1, borderColor: playing ? "transparent" : "rgba(255,255,255,.18)",
+                         backgroundColor: playing ? C.goldBright : "rgba(20,3,12,.5)" }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3,
+                           backgroundColor: playing ? C.danger : loading ? C.gold
+                                          : state === "error" ? C.danger : C.muted }} />
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(10), letterSpacing: 1.8,
+                           textTransform: "uppercase", color: playing ? C.brand900 : C.cream }}>{label}</Text>
+          </View>
+          {/* Only while eMasjid's own stream is the live source — it disappears
+              on the radio fallback, so it never credits eMasjid for sound that
+              is actually coming from the masjid's own radio. */}
+          {playing && source === "emasjid" ? (
+            <Text style={{ fontFamily: F.sans, fontSize: fs(10.5), letterSpacing: 0.3,
+                           color: "rgba(243,239,227,.6)", marginTop: 6 }}>
+              {t("live.via_emasjid", "via eMasjid Live")}</Text>
+          ) : null}
         </View>
 
         {/* The medallion, with the app's own girih star centred dead behind it in
