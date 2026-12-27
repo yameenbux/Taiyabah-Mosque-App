@@ -1697,128 +1697,207 @@
    "k": "madrasah.what_is_taught",
    "t": "What is taught"
   },
-  "blocks": [
+  "hero": [
    {
-    "type": "hero",
-    "lines": [
-     {
-      "k": "cur.our_curriculum",
-      "t": "Our Curriculum",
-      "w": "title",
-      "px": 22,
-      "col": "rgb(243,239,227)"
-     },
-     {
-      "k": "cur.what_students_learn_at_the",
-      "t": "What students learn at the madrasah.",
-      "w": "sub",
-      "px": 13,
-      "col": "rgb(187,169,180)"
-     }
-    ],
-    "align": "center"
+    "w": "arabic",
+    "t": "القرآن والعلوم الإسلامية",
+    "px": 15,
+    "col": "rgb(198,162,76)"
    },
    {
-    "type": "curriculum",
-    "groups": [
+    "k": "cur.our_curriculum",
+    "t": "Our Curriculum",
+    "w": "title",
+    "px": 24,
+    "col": "rgb(243,239,227)"
+   },
+   {
+    "k": "cur.what_students_learn_at_the",
+    "t": "What students learn at the madrasah.",
+    "w": "sub",
+    "px": 13,
+    "col": "rgb(187,169,180)"
+   }
+  ],
+  "groups": [
+   {
+    "art": "quran",
+    "ar": "القرآن والتجويد",
+    "title": {
+     "k": "cur.quran_tajwid",
+     "t": "Qur’an & Tajwīd"
+    },
+    "items": [
      {
-      "ar": "القرآن وقراءة العربية",
-      "head": {
-       "k": "cur.quran_reading_arabic",
-       "t": "Qur’an & Reading Arabic"
-      },
-      "items": [
-       {
-        "k": "cur.safar_qaidah",
-        "t": "Safar Qaidah"
-       },
-       {
-        "k": "cur.safar_tajweed_rules",
-        "t": "Safar Tajweed Rules"
-       },
-       {
-        "k": "cur.juz_amma",
-        "t": "Juz ’Amma"
-       },
-       {
-        "k": "cur.quran",
-        "t": "Qur’an"
-       }
-      ]
+      "k": "cur.ahsanul_qawaid",
+      "t": "Ahsanul Qawāʾid",
+      "sub": {
+       "k": "cur.the_qaidah",
+       "t": "The qāʾidah"
+      }
      },
      {
-      "ar": "الدراسات الإسلامية",
-      "head": {
-       "k": "cur.islamic_studies",
-       "t": "Islamic Studies"
-      },
-      "items": [
-       {
-        "k": "cur.iman",
-        "t": "Iman"
-       },
-       {
-        "k": "cur.fiqh",
-        "t": "Fiqh"
-       },
-       {
-        "k": "cur.seerah",
-        "t": "Seerah"
-       },
-       {
-        "k": "cur.aqaid",
-        "t": "Aqaid"
-       },
-       {
-        "k": "cur.hadith",
-        "t": "Hadith"
-       }
-      ]
+      "k": "cur.tajwid",
+      "t": "Tajwīd",
+      "sub": {
+       "k": "cur.clear_loud_slow",
+       "t": "Clear · loud · slow"
+      }
      },
      {
-      "ar": "القرآن والتفسير",
-      "head": {
-       "k": "cur.quran_tafseer",
-       "t": "Qur’an & Tafseer"
-      },
-      "items": [
-       {
-        "k": "cur.memorising_short_surahs",
-        "t": "Memorising Short Surahs"
-       },
-       {
-        "k": "cur.understanding_short_surahs",
-        "t": "Understanding Short Surahs"
-       }
-      ]
+      "k": "cur.juz_amma",
+      "t": "Juz ʿAmma"
      },
      {
-      "ar": "الحفظ",
-      "head": {
-       "k": "cur.memorisation",
-       "t": "Memorisation"
-      },
-      "items": [
-       {
-        "k": "cur.an_nasihah_surah_dua",
-        "t": "An Nasihah Surah & Dua"
-       }
-      ]
+      "k": "cur.quran",
+      "t": "Qur’an",
+      "sub": {
+       "k": "cur.nazirah_para_by_para",
+       "t": "Nāẓirah, para by para"
+      }
      }
     ]
    },
    {
-    "type": "note",
-    "k": "cur.class_times_fees_and_how",
-    "t": "Class times, fees and how to apply are under Admissions & Fees."
+    "art": "dua",
+    "ar": "الحفظ والدعاء",
+    "title": {
+     "k": "cur.surah_dua_memorisation",
+     "t": "Sūrah, Duʿā & Memorisation"
+    },
+    "items": [
+     {
+      "k": "cur.short_surahs",
+      "t": "Short Sūrahs"
+     },
+     {
+      "k": "cur.duas_kalimah",
+      "t": "Duʿās & Kalimah"
+     },
+     {
+      "k": "cur.asma_al_husna",
+      "t": "Asmāʾ al-Ḥusnā",
+      "sub": {
+       "k": "cur.names_of_allah",
+       "t": "Names of Allah"
+      }
+     },
+     {
+      "k": "cur.thana_durud",
+      "t": "Thanā & Durūd"
+     }
+    ]
    },
    {
-    "type": "foot",
-    "lines": [
-     "Bolton Central Islamic Society · Registered charity 1041569"
+    "art": "books",
+    "ar": "الدراسات الإسلامية",
+    "title": {
+     "k": "cur.islamic_studies",
+     "t": "Islamic Studies"
+    },
+    "items": [
+     {
+      "k": "cur.aqaid",
+      "t": "ʿAqāʾid",
+      "sub": {
+       "k": "cur.beliefs",
+       "t": "Beliefs"
+      }
+     },
+     {
+      "k": "cur.fiqh",
+      "t": "Fiqh"
+     },
+     {
+      "k": "cur.akhlaq_adab",
+      "t": "Akhlāq & Ādāb",
+      "sub": {
+       "k": "cur.manners",
+       "t": "Manners"
+      }
+     },
+     {
+      "k": "cur.islamic_history",
+      "t": "Islamic History"
+     },
+     {
+      "k": "cur.seerah",
+      "t": "Seerah"
+     },
+     {
+      "k": "cur.hadith",
+      "t": "Hadith"
+     }
+    ]
+   },
+   {
+    "badgeText": "اردو",
+    "ar": "اللغة الأردية",
+    "title": {
+     "k": "cur.urdu",
+     "t": "Urdu"
+    },
+    "items": [
+     {
+      "k": "cur.urdu_qaidah_reading",
+      "t": "Urdu qāʾidah & reading"
+     }
+    ]
+   },
+   {
+    "art": "mat",
+    "ar": "العبادات العملية",
+    "title": {
+     "k": "cur.practical_ibadah",
+     "t": "Practical ʿIbādah"
+    },
+    "items": [
+     {
+      "k": "cur.istinja_wudu_ghusl",
+      "t": "Istinjāʾ · Wuḍūʾ · Ghusl"
+     },
+     {
+      "k": "cur.salah_witr_sajdah",
+      "t": "Salāh · Witr · Sajdah"
+     }
     ]
    }
-  ]
+  ],
+  "advanced": {
+   "title": {
+    "k": "cur.advanced_pathways",
+    "t": "Advanced pathways"
+   },
+   "items": [
+    {
+     "art": "cap",
+     "title": {
+      "k": "cur.alimiyyah",
+      "t": "ʿĀlimiyyah"
+     },
+     "desc": {
+      "k": "cur.alimiyyah_desc",
+      "t": "The ʿĀlim / ʿĀlimah course — Arabic (Naḥw & Ṣarf), Tafsīr, Hadith & classical Fiqh."
+     }
+    },
+    {
+     "art": "heartbook",
+     "title": {
+      "k": "cur.hifz",
+      "t": "Hifz"
+     },
+     "desc": {
+      "k": "cur.hifz_desc",
+      "t": "Memorising the whole Qur’ān — entry by assessment."
+     }
+    }
+   ]
+  },
+  "note": {
+   "k": "cur.class_times_fees_and_how",
+   "t": "Class times, fees and how to apply are under Admissions & Fees."
+  },
+  "foot": "Bolton Central Islamic Society · Registered charity 1041569"
  },
  "advice": {
   "title": {
