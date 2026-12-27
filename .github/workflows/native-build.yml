@@ -29,6 +29,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Found with no bound at all: assembleRelease hung with no further output
+    # for six straight hours before GitHub's own platform ceiling finally
+    # killed it as "cancelled", not "timed out" — nothing here would have
+    # caught it sooner on its own. 120 matches native-smoke.yml's figure for
+    # a comparable Android build in this same repo.
+    timeout-minutes: 120
     # Everything this job builds is the sideload variant. app.config.js reads
     # this and appends .dev to the package id.
     env:
