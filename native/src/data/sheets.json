@@ -1697,86 +1697,132 @@
    "k": "madrasah.what_is_taught",
    "t": "What is taught"
   },
-  "blocks": [
+  "hero": [
    {
-    "type": "hero",
-    "lines": [
-     {
-      "k": "cur.our_curriculum",
-      "t": "Our Curriculum",
-      "w": "title",
-      "px": 22,
-      "col": "rgb(243,239,227)"
-     },
-     {
-      "k": "cur.what_students_learn_at_the",
-      "t": "What students learn at the madrasah.",
-      "w": "sub",
-      "px": 13,
-      "col": "rgb(187,169,180)"
-     }
-    ],
-    "align": "center"
+    "w": "arabic",
+    "t": "القرآن والعلوم الإسلامية",
+    "px": 15,
+    "col": "rgb(198,162,76)"
    },
    {
-    "type": "p",
-    "t": "القرآن وقراءة العربية"
+    "k": "cur.our_curriculum",
+    "t": "Our Curriculum",
+    "w": "title",
+    "px": 24,
+    "col": "rgb(243,239,227)"
    },
    {
-    "type": "sub",
-    "k": "cur.quran_reading_arabic",
-    "t": "Qur’an & Reading Arabic"
-   },
+    "k": "cur.what_students_learn_at_the",
+    "t": "What students learn at the madrasah.",
+    "w": "sub",
+    "px": 13,
+    "col": "rgb(187,169,180)"
+   }
+  ],
+  "groups": [
    {
-    "type": "ticks",
-    "ordered": false,
+    "art": "quran",
+    "ar": "القرآن والتجويد",
+    "title": {
+     "k": "cur.quran_tajwid",
+     "t": "Qur’an & Tajwīd"
+    },
     "items": [
      {
-      "k": "cur.safar_qaidah",
-      "t": "Safar Qaidah"
+      "k": "cur.ahsanul_qawaid",
+      "t": "Ahsanul Qawāʾid",
+      "sub": {
+       "k": "cur.the_qaidah",
+       "t": "The qāʾidah"
+      }
      },
      {
-      "k": "cur.safar_tajweed_rules",
-      "t": "Safar Tajweed Rules"
+      "k": "cur.tajwid",
+      "t": "Tajwīd",
+      "sub": {
+       "k": "cur.clear_loud_slow",
+       "t": "Clear · loud · slow"
+      }
      },
      {
       "k": "cur.juz_amma",
-      "t": "Juz ’Amma"
+      "t": "Juz ʿAmma"
      },
      {
       "k": "cur.quran",
-      "t": "Qur’an"
+      "t": "Qur’an",
+      "sub": {
+       "k": "cur.nazirah_para_by_para",
+       "t": "Nāẓirah, para by para"
+      }
      }
     ]
    },
    {
-    "type": "p",
-    "t": "الدراسات الإسلامية"
-   },
-   {
-    "type": "sub",
-    "k": "cur.islamic_studies",
-    "t": "Islamic Studies"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
+    "art": "dua",
+    "ar": "الحفظ والدعاء",
+    "title": {
+     "k": "cur.surah_dua_memorisation",
+     "t": "Sūrah, Duʿā & Memorisation"
+    },
     "items": [
      {
-      "k": "cur.iman",
-      "t": "Iman"
+      "k": "cur.short_surahs",
+      "t": "Short Sūrahs"
+     },
+     {
+      "k": "cur.duas_kalimah",
+      "t": "Duʿās & Kalimah"
+     },
+     {
+      "k": "cur.asma_al_husna",
+      "t": "Asmāʾ al-Ḥusnā",
+      "sub": {
+       "k": "cur.names_of_allah",
+       "t": "Names of Allah"
+      }
+     },
+     {
+      "k": "cur.thana_durud",
+      "t": "Thanā & Durūd"
+     }
+    ]
+   },
+   {
+    "art": "books",
+    "ar": "الدراسات الإسلامية",
+    "title": {
+     "k": "cur.islamic_studies",
+     "t": "Islamic Studies"
+    },
+    "items": [
+     {
+      "k": "cur.aqaid",
+      "t": "ʿAqāʾid",
+      "sub": {
+       "k": "cur.beliefs",
+       "t": "Beliefs"
+      }
      },
      {
       "k": "cur.fiqh",
       "t": "Fiqh"
      },
      {
-      "k": "cur.seerah",
-      "t": "Seerah"
+      "k": "cur.akhlaq_adab",
+      "t": "Akhlāq & Ādāb",
+      "sub": {
+       "k": "cur.manners",
+       "t": "Manners"
+      }
      },
      {
-      "k": "cur.aqaid",
-      "t": "Aqaid"
+      "k": "cur.islamic_history",
+      "t": "Islamic History"
+     },
+     {
+      "k": "cur.seerah",
+      "t": "Seerah"
      },
      {
       "k": "cur.hadith",
@@ -1785,59 +1831,73 @@
     ]
    },
    {
-    "type": "p",
-    "t": "القرآن والتفسير"
-   },
-   {
-    "type": "sub",
-    "k": "cur.quran_tafseer",
-    "t": "Qur’an & Tafseer"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
+    "badgeText": "اردو",
+    "ar": "اللغة الأردية",
+    "title": {
+     "k": "cur.urdu",
+     "t": "Urdu"
+    },
     "items": [
      {
-      "k": "cur.memorising_short_surahs",
-      "t": "Memorising Short Surahs"
+      "k": "cur.urdu_qaidah_reading",
+      "t": "Urdu qāʾidah & reading"
+     }
+    ]
+   },
+   {
+    "art": "mat",
+    "ar": "العبادات العملية",
+    "title": {
+     "k": "cur.practical_ibadah",
+     "t": "Practical ʿIbādah"
+    },
+    "items": [
+     {
+      "k": "cur.istinja_wudu_ghusl",
+      "t": "Istinjāʾ · Wuḍūʾ · Ghusl"
      },
      {
-      "k": "cur.understanding_short_surahs",
-      "t": "Understanding Short Surahs"
+      "k": "cur.salah_witr_sajdah",
+      "t": "Salāh · Witr · Sajdah"
      }
-    ]
-   },
-   {
-    "type": "p",
-    "t": "الحفظ"
-   },
-   {
-    "type": "sub",
-    "k": "cur.memorisation",
-    "t": "Memorisation"
-   },
-   {
-    "type": "ticks",
-    "ordered": false,
-    "items": [
-     {
-      "k": "cur.an_nasihah_surah_dua",
-      "t": "An Nasihah Surah & Dua"
-     }
-    ]
-   },
-   {
-    "type": "note",
-    "k": "cur.class_times_fees_and_how",
-    "t": "Class times, fees and how to apply are under Admissions & Fees."
-   },
-   {
-    "type": "foot",
-    "lines": [
-     "Bolton Central Islamic Society · Registered charity 1041569"
     ]
    }
-  ]
+  ],
+  "advanced": {
+   "title": {
+    "k": "cur.advanced_pathways",
+    "t": "Advanced pathways"
+   },
+   "items": [
+    {
+     "art": "cap",
+     "title": {
+      "k": "cur.alimiyyah",
+      "t": "ʿĀlimiyyah"
+     },
+     "desc": {
+      "k": "cur.alimiyyah_desc",
+      "t": "The ʿĀlim / ʿĀlimah course — Arabic (Naḥw & Ṣarf), Tafsīr, Hadith & classical Fiqh."
+     }
+    },
+    {
+     "art": "heartbook",
+     "title": {
+      "k": "cur.hifz",
+      "t": "Hifz"
+     },
+     "desc": {
+      "k": "cur.hifz_desc",
+      "t": "Memorising the whole Qur’ān — entry by assessment."
+     }
+    }
+   ]
+  },
+  "note": {
+   "k": "cur.class_times_fees_and_how",
+   "t": "Class times, fees and how to apply are under Admissions & Fees."
+  },
+  "foot": "Bolton Central Islamic Society · Registered charity 1041569"
  },
  "advice": {
   "title": {
