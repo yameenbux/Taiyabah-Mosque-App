@@ -20,6 +20,14 @@ it is on whoever adds the picture. Shipped raster images are few — the app
 icons, the wordmark, the girih, the muṣḥaf pages and the Hajj pictures — so
 auditing the whole set is a `git ls-files` away.
 
+**The one accepted exception is the Videos & bayaans screen**
+(`native/src/screens/Videos.jsx`), which shows the YouTube channel's own
+live thumbnails, two of which include a speaker's face. These are the
+channel's published thumbnails pulled at runtime, not artwork the app ships,
+and the masjid has chosen the real thumbnail over a branded placeholder tile
+for that list. This exception covers that screen only; it does not loosen the
+rule anywhere else, and it is not a licence to add faces in shipped assets.
+
 ## No personal details in anything public
 
 Never use a personal email address, anyone's name, or a home address in
