@@ -74,6 +74,7 @@ import { Portal, Privacy } from "./screens/Simple";
 import { Athkar, AthkarSet, Duas, Rabbanas } from "./screens/Reader";
 import Tasbih from "./screens/Tasbih";
 import MembershipScreen from "./screens/Membership";
+import Curriculum from "./screens/Curriculum";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -86,7 +87,7 @@ const SHEET = {
   About: "about", Contact: "contact",
   MarriageDeath: "marriagedeath", Funeral: "funeral", Will: "will", Birth: "birth",
   Education: "education", EduArabic: "eduarabic", EduGhusl: "edughusl",
-  Curriculum: "curriculum", Madrasah: "madrasah", Admissions: "madmissions",
+  Madrasah: "madrasah", Admissions: "madmissions",
   /* Holidays is NOT here any more: the website fills its calendar, its closure
    * list and its Islamic dates with JavaScript, so lifting the markup gave a
    * legend with no colours and three empty cards. It has a real screen now.
@@ -444,6 +445,7 @@ function Root() {
         <Stack.Screen name="Portal"  component={Portal}  options={{ ...sheet, title: t("portals.madrasah_portal", "Madrasah Portal") }} />
         <Stack.Screen name="Privacy" component={Privacy} options={{ ...sheet, title: t("privacy.privacy_notice", "Privacy notice") }} />
         <Stack.Screen name="Help"    component={Help}    options={{ ...sheet, title: t("help.title", "Help") }} />
+        <Stack.Screen name="Curriculum" component={Curriculum} options={{ ...sheet, title: tx(SHEETS.curriculum?.title) }} />
 
         {/* the masjid's own prose, straight from the website */}
         {Object.entries(SHEET).map(([name, id]) => (
