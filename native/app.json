@@ -121,6 +121,7 @@
       "expo-asset",
       "expo-web-browser",
       "./plugins/with-api-36",
+      "./plugins/with-gradle-memory",
       "./plugins/with-fmt-consteval",
       "@bacons/apple-targets",
       "./plugins/with-xcode-object-version",
