@@ -12,6 +12,7 @@ import { setThemeMode } from "./theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import EN from "./i18n/en.json";
 import { surahsFromPages } from "./mushaf";
+import { nextKhatmRead } from "./khatm";
 
 const PACKS = { ur: () => require("./i18n/ur.json"), gu: () => require("./i18n/gu.json"), ar: () => require("./i18n/ar.json") };
 export const LANGS = [
@@ -78,6 +79,10 @@ export const EVERYTHING_ON = { jamaah: true, janazah: true, announcements: true,
 
 const DEFAULTS = { lang: "en", scale: 1.12, theme: "light", reminders: {}, favourites: [], lastRead: null,
                    muMark: 0, muFavSurahs: [],
+                   /* The personal Ramadan khatm: which of the 30 juzʼ the reader
+                    * has marked read, scoped to one Ramadan year so last year's
+                    * ticks don't carry into this one. Nothing leaves the phone. */
+                   khatm: { year: null, read: [] },
                    /* Which home screen the reader has chosen: "greeting" opens
                     * on the salām and the next jamāʿah, "times" leads with all
                     * five of today's prayer times as a list. Greeting is the
@@ -233,6 +238,7 @@ export function AppProvider({ children, fallback = null }) {
       pruneClearedNotices: kept => save({ ...prefs, ntCleared: kept }),
       setAlerts: patch => save({ ...prefs, alerts: { ...prefs.alerts, ...patch } }),
       toggleMushafMark: page => save({ ...prefs, muMark: prefs.muMark === page ? 0 : page }),
+      toggleKhatmJuz: (juz, year) => save({ ...prefs, khatm: nextKhatmRead(prefs.khatm, juz, year) }),
       /* By sūrah now, not by page. The caller passes a sūrah number; the
          screen is what works out which sūrah a page belongs to, and it names
          that sūrah on the control before anybody presses it. */
