@@ -25,6 +25,17 @@ and Friday Pay giving rails. 700+ users across both stores. Ramadan 1448 is
 pencilled for February. 2027 is about **depth, not sprawl** — turning a useful
 app into a daily connection with the masjid.
 
+**Already in hand for Ramadan 1448 — the personal khatm tracker.** Built ahead
+of the quarter and shipping OTA on 2.5.0: a private, on-device Qur'an khatm
+tracker on the in-month Ramadan screen. The thirty juzʼ are drawn as a journey
+to completion on the **27th night** (matching how the masjid finishes, so it
+never depends on a 30th night), each juzʼ tickable as read, with pacing toward
+the 27th. Alongside it, a **Read & Listen** screen: open any juzʼ and hear it
+recited āyah by āyah from a choice of thirteen reciters, at a chosen speed, with
+the muṣḥaf a tap away to follow along. Everything stays on the phone; the only
+network use is streaming the recitation. It carries no fiqh and shows no faces,
+so it clears the guardrails cleanly.
+
 ## North Star
 
 > Bring the masjid into the daily rhythm of its people — so every member feels
@@ -52,6 +63,13 @@ place). **Risk:** notification fatigue → preference centre + a weekly send
 budget. _Grounding: push is already configured on iOS/Android/web, and a
 per-user preference tag (`p`) already drives targeted sends — Q1 formalises and
 surfaces an existing system rather than building from scratch._
+
+**Ramadan companion (built):** the personal khatm tracker above ships inside
+this quarter as the member-facing half of "show up for Ramadan" — the
+connection engine reaches people at the right moment, and the khatm tracker
+gives them something of their own to come back to each night. It is done and
+waiting on the month; the flagship work this quarter is still the connection
+engine and its preference centre.
 
 ### Flagship 2 — Everyday jamāʿah _(Q2)_
 One home for masjid life: announcements (replacing scattered WhatsApp
@@ -97,7 +115,7 @@ worship → kept quiet and optional.
 
 | Quarter | Theme | Ships | Anchor |
 |--------|-------|-------|--------|
-| Q1 Jan–Mar | Show up for Ramadan | Flagship 1 — connection engine + preference centre | ★ Ramadan (February) |
+| Q1 Jan–Mar | Show up for Ramadan | Flagship 1 — connection engine + preference centre · khatm tracker (built) | ★ Ramadan (February) |
 | Q2 Apr–Jun | Everyday jamāʿah | Flagship 2 — announcements & events | ★ Hajj (~late May) |
 | Q3 Jul–Sep | The masjid is there for you | Flagship 3 — janāzah & care | |
 | Q4 Oct–Dec | A daily habit | Flagship 4 — daily companion + year-end sustainability review | |
