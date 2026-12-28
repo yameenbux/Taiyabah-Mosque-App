@@ -56,3 +56,6 @@ google-play-*.json
 play-store-*.json
 .pc-api-key.json
 native/.pc-api-key.json
+
+# Superpowers execution scratch (ledger, logs) — not part of the app
+.superpowers/
