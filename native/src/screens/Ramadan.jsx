@@ -196,11 +196,11 @@ function KhatmRing({ done, total, size = 60 }) {
 /* The personal khatm: how many of the 30 juz the reader has marked read, and
    whether that keeps pace with the night the month is on. The count is the
    reader's own — it moves only when they tick a night, never with the date. */
-function Progress({ st, read, onRead }) {
+function Progress({ st, read, onRead, onListen }) {
   const { t, fs, rtl } = useApp();
   const ks = khatmState(read, st.night);
-  /* "Read it" opens the reader's own next juz, not the masjid's night count —
-     this is their khatm, read at their pace. */
+  /* "Read it"/"Listen" act on the reader's own next juz, not the masjid's night
+     count — this is their khatm, taken at their pace. */
   const next = nextUnread(read);
   const pages = next ? juzPages(next) : null;
   const status = ks.complete
@@ -229,13 +229,26 @@ function Progress({ st, read, onRead }) {
           </Text>
         </View>
         {!ks.complete && (
-          <Press onPress={() => { tap(); onRead(pages && pages.from); }}
-                 style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
-                          paddingHorizontal: 13, paddingVertical: 7 }}>
-            <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
-              {t("ramadan.read_it", "Read it")}
-            </Text>
-          </Press>)}
+          <View style={{ alignItems: "stretch", gap: 7 }}>
+            <Press onPress={() => { tap(); onRead(pages && pages.from); }}
+                   style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
+                            paddingHorizontal: 13, paddingVertical: 7, alignItems: "center" }}>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
+                {t("ramadan.read_it", "Read it")}
+              </Text>
+            </Press>
+            <Press onPress={() => { tap(); onListen && next && onListen(next); }}
+                   accessibilityRole="button"
+                   accessibilityLabel={t("ramadan.listen_to_juz", "Listen to juz {n}").replace("{n}", String(next || ""))}
+                   style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
+                            justifyContent: "center", gap: 5, backgroundColor: C.brand700,
+                            borderRadius: R.pill, paddingHorizontal: 13, paddingVertical: 7 }}>
+              <Ionicons name="headset" size={13} color={C.cream} />
+              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.cream }}>
+                {t("ramadan.listen", "Listen")}
+              </Text>
+            </Press>
+          </View>)}
       </View>
     </Card>
   );
@@ -355,7 +368,7 @@ function Tiles({ onTimes, onShare, onZakat }) {
 
 /* One juz on the reader's path: tick it read, or open it in the muṣḥaf. The
    next unread juz is marked `now` so the eye lands on where to carry on. */
-function JuzRow({ juz, now, read, onToggle, onRead }) {
+function JuzRow({ juz, now, read, onToggle, onRead, onListen }) {
   const { t, fs, rtl } = useApp();
   const pages = juzPages(juz);
   const done = read.includes(juz);
@@ -389,6 +402,13 @@ function JuzRow({ juz, now, read, onToggle, onRead }) {
               .replace("{a}", String(pages.from)).replace("{b}", String(pages.to))}
           </Text>)}
       </View>
+      <Press onPress={() => { tap(); onListen && onListen(juz); }} hitSlop={6}
+             accessibilityRole="button"
+             accessibilityLabel={t("ramadan.listen_to_juz", "Listen to juz {n}").replace("{n}", String(juz))}
+             style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center",
+                      justifyContent: "center", borderWidth: 1, borderColor: C.line }}>
+        <Ionicons name="headset-outline" size={15} color={C.goldInk} />
+      </Press>
       <Press onPress={() => { tap(); onRead(pages && pages.from); }}
              style={{ borderRadius: R.pill, paddingHorizontal: now ? 13 : 12,
                       paddingVertical: now ? 7 : 6,
@@ -405,7 +425,7 @@ function JuzRow({ juz, now, read, onToggle, onRead }) {
    the 27th night, so the goal is the thirty, not one tied to each night. Juz
    already read fold into a single line; the next unread one is marked to carry
    on; the rest reveal with "All 30 juz". */
-function Journey({ read, onToggle, onRead }) {
+function Journey({ read, onToggle, onRead, onListen }) {
   const { t, fs, rtl } = useApp();
   const [all, setAll] = useState(false);
   const [back, setBack] = useState(false);
@@ -443,10 +463,10 @@ function Journey({ read, onToggle, onRead }) {
             <Ionicons name="chevron-down" size={16} color={C.muted} />
           </Press>
         ) : doneJuz.map(j => (
-          <JuzRow key={j} juz={j} read={read} onToggle={onToggle} onRead={onRead} />))}
+          <JuzRow key={j} juz={j} read={read} onToggle={onToggle} onRead={onRead} onListen={onListen} />))}
 
         {shown.map(j => (
-          <JuzRow key={j} juz={j} now={j === next} read={read} onToggle={onToggle} onRead={onRead} />))}
+          <JuzRow key={j} juz={j} now={j === next} read={read} onToggle={onToggle} onRead={onRead} onListen={onListen} />))}
 
         {rest.length > AHEAD + 1 ? (
           <Press onPress={() => { tap(); setAll(v => !v); }}
@@ -606,6 +626,7 @@ function Month({ access, now, navigation }) {
      don't carry over. Toggling a juz writes straight to the on-device blob. */
   const juzRead = readSetFor(khatm, st && st.year);
   const toggleJuz = juz => { if (st) toggleKhatmJuz(juz, st.year); };
+  const listen = juz => { if (st) go("KhatmListen", { juz, year: st.year }); };
   const days = allDays();
   /* Open EARLY — in the week before the first night — and there is no night
      to be on yet, so the hero and the two computed cards stand down and the
@@ -759,7 +780,7 @@ function Month({ access, now, navigation }) {
               <RmRow first k={t("ramadan.isha_jamaah", "Isha jamāʿah")}
                      v={tm.isha ? pretty(tm.isha) : tbc} />
             </RowGroup>
-            <Progress st={st} read={juzRead} onRead={read} />
+            <Progress st={st} read={juzRead} onRead={read} onListen={listen} />
           </View>)}
 
         {/* Leading, the nudge and the tiles need no night: the week before
@@ -805,7 +826,7 @@ function Month({ access, now, navigation }) {
             <RmRow key={l.rakahs} k={l.rakahs} v={l.name || tbc} sub={l.role} first />))}
         </RowGroup>
         </View>
-        {!!st && <Journey read={juzRead} onToggle={toggleJuz} onRead={read} />}
+        {!!st && <Journey read={juzRead} onToggle={toggleJuz} onRead={read} onListen={listen} />}
 
         <Heading>{t("ramadan.bayaan", "Bayaan")}</Heading>
         <Lead>{t("ramadan.two_talks_a_day_one", "Two talks a day, one after Asr and one after Isha.")

@@ -25,6 +25,7 @@ import { tabBarFor, LABEL } from "./chrome";
 import { AppProvider, useApp } from "./store";
 import { LiveAudioProvider } from "./live-audio";
 import { RecordingsAudioProvider } from "./recordings-audio";
+import { KhatmAudioProvider } from "./khatm-audio";
 import RecBar from "./rec-bar";
 import OnAirBar from "./on-air";
 import { breadcrumb } from "./diagnostics";
@@ -69,6 +70,7 @@ import { NewBuild, Giving } from "./screens/Donate";
 import { Portal, Privacy } from "./screens/Simple";
 import { Athkar, AthkarSet, Duas, Rabbanas } from "./screens/Reader";
 import Tasbih from "./screens/Tasbih";
+import KhatmListen from "./screens/KhatmListen";
 import MembershipScreen from "./screens/Membership";
 import Curriculum from "./screens/Curriculum";
 
@@ -225,6 +227,7 @@ const linking = {
         Notifications: "notices",
       Qibla:     "qibla",
       Ramadan:   "ramadan",
+      KhatmListen: "khatm/:juz",
       Hajj:      "hajj",
       HajjCounter: "hajj/counter",
       HajjJourney: "hajj/journey/:journey",
@@ -409,6 +412,7 @@ function Root() {
         <Stack.Screen name="Timetable" component={Timetable} options={{ ...sheet, title: t("times.monthly_timetable", "Monthly timetable") }} />
         <Stack.Screen name="Zakat"     component={Zakat}     options={{ ...bare, title: t("zakat.zakat_calculator", "Zakat calculator") }} />
         <Stack.Screen name="Ramadan"   component={Ramadan}   options={{ ...bare, title: t("ramadan.ramadan", "Ramadan") }} />
+        <Stack.Screen name="KhatmListen" component={KhatmListen} options={{ ...pushed, title: t("listen.listen", "Listen") }} />
         <Stack.Screen name="Hajj"      component={Hajj}      options={{ ...hajj, title: t("marriage.hajj_umrah", "Hajj / Umrah") }} />
         <Stack.Screen name="HajjCounter" component={HajjCounter} options={{ ...hajj, title: t("hajj.the_counters", "The counters") }} />
         <Stack.Screen name="HajjJourney" component={HajjJourney}
@@ -536,6 +540,11 @@ export default function App() {
               app-wide audio mode the live provider sets. The two never sound at
               once — src/audio-bus.js keeps one output between them. */}
           <RecordingsAudioProvider>
+          {/* The khatm reciter, under the other two so it inherits the app-wide
+              audio mode. It is a provider, not part of the Listen screen, so a
+              juzʼ keeps playing when the reader taps through to the muṣḥaf to
+              read along. One output between all three — src/audio-bus.js. */}
+          <KhatmAudioProvider>
           <Root />
           {/* Over the app, under the first-run card, and never over a sheet it
               would be explaining nothing about. */}
@@ -546,6 +555,7 @@ export default function App() {
               says so — see the header of keep-reminders.jsx. */}
           <KeepReminders />
           <KeepActivity />
+          </KhatmAudioProvider>
           </RecordingsAudioProvider>
           </LiveAudioProvider>
         </AppProvider>

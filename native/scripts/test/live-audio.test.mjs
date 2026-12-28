@@ -46,20 +46,23 @@ function sources() {
   return out;
 }
 
-test("only the two audio providers reach for expo-audio", () => {
-  /* There are two things that make sound now: the live stream and the
-     recordings archive. Each owns its player in a provider above the navigator
-     — live-audio.jsx and recordings-audio.jsx — and nothing else opens one, so
-     a screen can never again create a sound it will tidy away on unmount. The
-     two never play at once; src/audio-bus.js keeps one output between them.
+test("only the audio providers reach for expo-audio", () => {
+  /* There are three things that make sound: the live stream, the recordings
+     archive, and the khatm reciter. Each owns its player in a PROVIDER above
+     the navigator — live-audio.jsx, recordings-audio.jsx, khatm-audio.jsx — and
+     nothing else opens one, so a screen can never create a sound it will tidy
+     away on unmount (the khatm reciter is a provider for exactly this reason:
+     the Listen screen tabs through to the muṣḥaf and the recitation must keep
+     playing). They never sound at once; src/audio-bus.js keeps one output
+     between them.
 
      (This moved from expo-av to expo-audio with the lock-screen controls; the
      rule is the same, only the library's name changed.) */
   const owners = sources()
     .filter(([, t]) => /from\s+"expo-audio"/.test(t))
     .map(([f]) => f).sort();
-  assert.deepEqual(owners, ["live-audio.jsx", "recordings-audio.jsx"],
-    "a third file opened its own player — only the stream and the recordings archive own one, both above the navigator");
+  assert.deepEqual(owners, ["khatm-audio.jsx", "live-audio.jsx", "recordings-audio.jsx"],
+    "a file outside the three providers opened its own player — only the stream, the recordings archive and the khatm reciter own one, all above the navigator");
 });
 
 test("no screen unloads a sound", () => {
@@ -95,6 +98,20 @@ test("the recordings player is mounted above the navigator too", () => {
   const close = app.indexOf("</RecordingsAudioProvider>");
   assert.ok(open !== -1 && root !== -1 && close !== -1 && open < root && root < close,
     "the navigator must be rendered INSIDE <RecordingsAudioProvider>");
+});
+
+test("the khatm reciter is mounted above the navigator too", () => {
+  const app = read("App.jsx");
+  /* Same rule as the stream and the recordings: the provider has to WRAP Root,
+     or tapping from Listen through to the muṣḥaf would take the recitation down
+     with the screen. */
+  const open = app.indexOf("<KhatmAudioProvider>");
+  const root = app.indexOf("<Root />");
+  const close = app.indexOf("</KhatmAudioProvider>");
+  assert.ok(open !== -1 && root !== -1 && close !== -1 && open < root && root < close,
+    "the navigator must be rendered INSIDE <KhatmAudioProvider>");
+  assert.ok(!app.match(/<Stack\.Screen[^>]*component=\{?\s*KhatmAudioProvider/),
+    "the reciter is a provider, not a screen");
 });
 
 test("something draws the recordings bar", () => {

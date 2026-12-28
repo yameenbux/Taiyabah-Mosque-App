@@ -83,6 +83,10 @@ const DEFAULTS = { lang: "en", scale: 1.12, theme: "light", reminders: {}, favou
                     * has marked read, scoped to one Ramadan year so last year's
                     * ticks don't carry into this one. Nothing leaves the phone. */
                    khatm: { year: null, read: [] },
+                   /* Which reciter and playback speed the Listen screen opens
+                    * with, remembered between visits. Alafasy is a widely loved
+                    * ḥadr default; the screen offers the full list. */
+                   listen: { reciter: "ar.alafasy", speed: 1 },
                    /* Which home screen the reader has chosen: "greeting" opens
                     * on the salām and the next jamāʿah, "times" leads with all
                     * five of today's prayer times as a list. Greeting is the
@@ -239,6 +243,7 @@ export function AppProvider({ children, fallback = null }) {
       setAlerts: patch => save({ ...prefs, alerts: { ...prefs.alerts, ...patch } }),
       toggleMushafMark: page => save({ ...prefs, muMark: prefs.muMark === page ? 0 : page }),
       toggleKhatmJuz: (juz, year) => save({ ...prefs, khatm: nextKhatmRead(prefs.khatm, juz, year) }),
+      setListen: patch => save({ ...prefs, listen: { ...prefs.listen, ...patch } }),
       /* By sūrah now, not by page. The caller passes a sūrah number; the
          screen is what works out which sūrah a page belongs to, and it names
          that sūrah on the control before anybody presses it. */
