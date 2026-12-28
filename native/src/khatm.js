@@ -1,8 +1,11 @@
-// Personal Ramadan khatm tracker — pure logic, no imports on purpose so it
-// runs identically under Metro and the node:test harness. The screen owns the
-// data (the read set, the night the month is on); these functions only reason
-// about it. The read set is a plain array of juzʼ numbers (1..30) the user has
-// marked read; it is scoped to one Ramadan year and resets when the year turns.
+// Personal Ramadan khatm tracker — pure logic. The only import is the static
+// sūrah index (āyah counts), which the test harness resolves exactly as Metro
+// does, so these functions still run identically under node:test. The screen
+// owns the mutable data (the read set, the night the month is on); these
+// functions only reason about it. The read set is a plain array of juzʼ numbers
+// (1..30) the user has marked read; it is scoped to one Ramadan year and resets
+// when the year turns.
+import quranIndex from "./data/quran-index.json";
 
 // This year's read juzʼ, or [] when the stored record is for another year.
 export function readSetFor(khatm, year) {
@@ -42,4 +45,70 @@ export function khatmState(read, night, total = 30, finishBy = 27) {
 export function nextUnread(read, total = 30) {
   for (let j = 1; j <= total; j++) if (!read.includes(j)) return j;
   return null;
+}
+
+// ── Listen: juzʼ → āyah ranges → recitation audio ───────────────────────────
+
+// Cumulative āyah count before each sūrah, built once at module load.
+// OFFSET[s-1] = Σ(āyāt of sūrahs 1..s-1); the whole muṣḥaf is 6236 āyāt.
+const OFFSET = (() => {
+  const out = [];
+  let sum = 0;
+  for (const s of quranIndex.surahs) { out.push(sum); sum += s.ayahs; }
+  return out;
+})();
+
+// The muṣḥaf-wide (1..6236) number of a given sūrah:āyah — the id the audio
+// CDN keys every recitation file by.
+export function globalAyah(surah, ayah) {
+  return OFFSET[surah - 1] + ayah;
+}
+
+// The sūrah:āyah each juzʼ begins at — the standard thirty boundaries.
+export const JUZ_START = [
+  [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111],
+  [7, 88], [8, 41], [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75],
+  [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32],
+  [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
+];
+
+// The global-āyah span of a juzʼ: from where it starts to just before the next
+// juzʼ starts; the thirtieth runs to the end of the muṣḥaf.
+export function juzAyahRange(juz) {
+  const startGlobal = globalAyah(...JUZ_START[juz - 1]);
+  const endGlobal = juz >= 30 ? 6236 : globalAyah(...JUZ_START[juz]) - 1;
+  return { startGlobal, endGlobal };
+}
+
+// The reciters offered on the Listen screen, each an AlQuran Cloud audio
+// edition. `bitrate` is the one the CDN actually serves that edition at, probed
+// against cdn.islamic.network (not every edition carries 128).
+export const RECITERS = [
+  { id: "ar.alafasy", name: "Mishary Rashid Alafasy", bitrate: 128 },
+  { id: "ar.husary", name: "Mahmoud Khalil Al-Husary", bitrate: 128 },
+  { id: "ar.minshawi", name: "Mohamed Siddiq Al-Minshawi", bitrate: 128 },
+  { id: "ar.mahermuaiqly", name: "Maher Al-Muaiqly", bitrate: 128 },
+  { id: "ar.hudhaify", name: "Ali Al-Hudhaify", bitrate: 128 },
+  { id: "ar.muhammadayyoub", name: "Muhammad Ayyoub", bitrate: 128 },
+  { id: "ar.ahmedajamy", name: "Ahmed Al-Ajamy", bitrate: 128 },
+  { id: "ar.shaatree", name: "Abu Bakr Ash-Shaatree", bitrate: 128 },
+  { id: "ar.abdulbasitmurattal", name: "Abdul Basit (Murattal)", bitrate: 64 },
+  { id: "ar.abdurrahmaansudais", name: "Abdur-Rahman As-Sudais", bitrate: 64 },
+  { id: "ar.saoodshuraym", name: "Saʿood Al-Shuraym", bitrate: 64 },
+  { id: "ar.hanirifai", name: "Hani Ar-Rifai", bitrate: 64 },
+  { id: "ar.abdullahbasfar", name: "Abdullah Basfar", bitrate: 64 },
+];
+
+// One recitation file's URL. A template literal on purpose: links.test.mjs
+// allows an https literal in src only when it interpolates, and this one does.
+export function ayahAudioUrl(edition, bitrate, globalAyahNumber) {
+  return `https://cdn.islamic.network/quran/audio/${bitrate}/${edition}/${globalAyahNumber}.mp3`;
+}
+
+// Every āyah of a juzʼ as an ordered list of recitation URLs — the play queue.
+export function juzAudioQueue(juz, edition, bitrate) {
+  const { startGlobal, endGlobal } = juzAyahRange(juz);
+  const out = [];
+  for (let n = startGlobal; n <= endGlobal; n++) out.push(ayahAudioUrl(edition, bitrate, n));
+  return out;
 }
