@@ -85,7 +85,11 @@ export function KhatmAudioProvider({ children }) {
   const onStatus = useCallback(st => {
     if (!st) return;
     if (st.didJustFinish) { playAtRef.current(idxRef.current + 1); return; }
+    /* Keep the button honest: a trailing status event must not leave it saying
+       "playing" after a pause — the same correction live-audio and
+       recordings-audio make. */
     if (st.playing) setPlaying(true);
+    else if (st.isLoaded) setPlaying(false);
   }, [setPlaying]);
 
   const playAt = useCallback(i => {
@@ -157,6 +161,7 @@ export function KhatmAudioProvider({ children }) {
      heard at once. Paused? drop the loaded player so the next play uses it. */
   const pickReciter = useCallback(id => {
     setListen({ reciter: id });
+    setError(false);
     recRef.current = RECITERS.find(r => r.id === id) || RECITERS[0];
     if (playingRef.current) playAt(idxRef.current);
     else teardown();

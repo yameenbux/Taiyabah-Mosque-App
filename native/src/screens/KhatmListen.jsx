@@ -34,6 +34,7 @@ function juzStartPage(juz) {
 export default function KhatmListen({ route, navigation }) {
   const { t, fs, rtl, toggleKhatmJuz, khatm } = useApp();
   const audio = useKhatmAudio();
+  const { open } = audio;
 
   const juz = Math.min(30, Math.max(1, Number(route?.params?.juz) || 1));
   /* The year scopes "mark read". The journey passes it; a bare deep link may
@@ -43,9 +44,10 @@ export default function KhatmListen({ route, navigation }) {
   const year = Number(route?.params?.year) || (khatm && khatm.year) || null;
 
   /* Point the shared player at this juzʼ (without starting it) when the screen
-     opens. Re-focusing a juzʼ already playing is a no-op, so coming back to the
-     screen does not restart it. */
-  useEffect(() => { audio.open(juz); }, [juz, audio]);
+     opens. `open` is stable, so this fires only when the juzʼ changes — not on
+     every provider tick. Re-focusing a juzʼ already playing is a no-op, so
+     coming back to the screen does not restart it. */
+  useEffect(() => { open(juz); }, [juz, open]);
 
   const { idx, count, playing, error, reciter, speed } = audio;
   const startPage = juzStartPage(juz);
@@ -64,8 +66,10 @@ export default function KhatmListen({ route, navigation }) {
             order and the muṣḥaf page below pins the exact place. */}
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(14), color: C.ink,
                        textAlign: rtl ? "right" : "left" }}>
-          {t("listen.ayah_k_of_n", "Āyah {k} of {n}")
-            .replace("{k}", String(Math.min(idx + 1, count || 1))).replace("{n}", String(count))}
+          {count > 0
+            ? t("listen.ayah_k_of_n", "Āyah {k} of {n}")
+                .replace("{k}", String(Math.min(idx + 1, count))).replace("{n}", String(count))
+            : t("listen.loading", "Loading…")}
         </Text>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 8, overflow: "hidden" }}>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: C.gold,
