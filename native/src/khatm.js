@@ -20,13 +20,14 @@ export function nextKhatmRead(khatm, juz, year) {
   return { year, read };
 }
 
-// Progress and pacing for the month. `night` is the night the month is on
-// (1..30, from ramadanState); one juzʼ a night, so by the start of night N you
-// aim to have read N-1 already.
-export function khatmState(read, night, total = 30) {
+// Progress and pacing for the khatm. The masjid completes the Qur'an on the
+// 27th night (the last nights are the leader's own), so the goal is 30 juzʼ by
+// night `finishBy`, a little over one a night — not one a night across the
+// whole month. `due` is how many juzʼ you should have finished entering tonight.
+export function khatmState(read, night, total = 30, finishBy = 27) {
   const done = read.length;
-  const expected = Math.min(night, total) - 1;
-  const behind = Math.max(0, expected - done);
+  const due = Math.min(total, Math.round((total * (night - 1)) / finishBy));
+  const behind = Math.max(0, due - done);
   return {
     done,
     remaining: total - done,
@@ -34,4 +35,11 @@ export function khatmState(read, night, total = 30) {
     onTrack: behind === 0,
     complete: done >= total,
   };
+}
+
+// The first juzʼ (1..total) not yet read — the reader's resume point — or null
+// once the khatm is complete.
+export function nextUnread(read, total = 30) {
+  for (let j = 1; j <= total; j++) if (!read.includes(j)) return j;
+  return null;
 }

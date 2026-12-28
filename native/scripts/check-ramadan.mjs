@@ -254,11 +254,13 @@ ok("the nudge is drafted in all three languages",
    Array.isArray(nudge["ramadan.a_nudge_before_sehri_ends"])
    && nudge["ramadan.a_nudge_before_sehri_ends"].every(x => typeof x === "string" && x.trim()));
 
-/* Night by night is what ramadanState's past/tonight/ahead were written for,
-   and the stream row is the only thing on the screen that can be untrue — it
-   must be bounded by a time, not shown all day. */
-ok("the app draws night by night", /<Nights st=\{st\}/.test(screen));
-ok("the website does too", /put\("rm-nights"/.test(html));
+/* The app's khatm tracker is drawn JUZ by juz, not night by night: the masjid
+   completes the Qur'an on the 27th, so the thirty juz are the unit and the
+   journey no longer turns on which night it is. The website keeps its own
+   night-by-night schedule — the two are allowed to differ, the tracker being a
+   private, on-device feature of the app alone. */
+ok("the app draws the khatm journey juz by juz", /<Journey read=\{juzRead\}/.test(screen));
+ok("the website still lists the nights", /put\("rm-nights"/.test(html));
 /* Checked by reading the FUNCTION'S OWN BODY, not by finding its name.
    A first attempt asserted that the name and the word "isha" both appeared
    somewhere in the file, and a mutation that replaced the function with

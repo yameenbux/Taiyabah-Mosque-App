@@ -34,10 +34,10 @@ import { Field, ErrorBox, Submit, isPhone } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
 import { useApp } from "../store";
 import { allDays } from "../timetable";
-import { shortDate, dowDay } from "../dates";
+import { shortDate } from "../dates";
 import { nowLondon, pretty } from "../prayer";
 import { ramadanAccess, firstNightBegins, countdown, sehriEnds } from "../ramadan";
-import { readSetFor, khatmState } from "../khatm";
+import { readSetFor, khatmState, nextUnread } from "../khatm";
 import MUSHAF from "../data/mushaf.json";
 import RAMADAN from "../data/ramadan.json";
 
@@ -199,7 +199,10 @@ function KhatmRing({ done, total, size = 60 }) {
 function Progress({ st, read, onRead }) {
   const { t, fs, rtl } = useApp();
   const ks = khatmState(read, st.night);
-  const pages = juzPages(st.juz);
+  /* "Read it" opens the reader's own next juz, not the masjid's night count —
+     this is their khatm, read at their pace. */
+  const next = nextUnread(read);
+  const pages = next ? juzPages(next) : null;
   const status = ks.complete
     ? t("ramadan.khatm_complete", "Khatm complete — taqabbal Allāh")
     : ks.behind > 0
@@ -350,41 +353,34 @@ function Tiles({ onTimes, onShare, onZakat }) {
   );
 }
 
-/* One night: its number and date, its juz and pages, and a way in. */
-function NightRow({ n, now, read, onToggle, onRead }) {
+/* One juz on the reader's path: tick it read, or open it in the muṣḥaf. The
+   next unread juz is marked `now` so the eye lands on where to carry on. */
+function JuzRow({ juz, now, read, onToggle, onRead }) {
   const { t, fs, rtl } = useApp();
-  const pages = juzPages(n.juz);
-  const done = read.includes(n.juz);
-  const d = new Date(n.iso + "T12:00:00");
+  const pages = juzPages(juz);
+  const done = read.includes(juz);
   return (
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11,
                    paddingVertical: 11, paddingHorizontal: 14,
                    backgroundColor: now ? C.tintPlum : "transparent" }}>
       {/* The node on the journey: tap to mark this juz read, tap again to undo. */}
-      <Press onPress={() => { tap(); onToggle(n.juz); }} hitSlop={8}
+      <Press onPress={() => { tap(); onToggle(juz); }} hitSlop={8}
              accessibilityRole="checkbox" accessibilityState={{ checked: done }}
              accessibilityLabel={(done
                ? t("ramadan.juz_n_read", "Juz {n}, read")
-               : t("ramadan.juz_n_mark_read", "Juz {n}, mark read")).replace("{n}", String(n.juz))}
+               : t("ramadan.juz_n_mark_read", "Juz {n}, mark read")).replace("{n}", String(juz))}
              style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center",
                       justifyContent: "center", backgroundColor: done ? C.gold : "transparent",
                       borderWidth: done ? 0 : 1.5, borderColor: now ? C.gold : C.line }}>
         {done ? <Ionicons name="checkmark" size={16} color={C.brand900} /> : null}
       </Press>
-      <View style={{ width: 34, alignItems: "center" }}>
-        <Text style={{ fontFamily: F.display, fontSize: fs(now ? 18 : 17),
-                       color: now ? C.brand700 : C.ink }}>{n.night}</Text>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: fs(9), letterSpacing: 0.5,
-                       textTransform: "uppercase", color: C.muted, marginTop: 1 }}>
-          {dowDay(t, d)}
-        </Text>
-      </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(13.5),
                        color: done ? C.muted : C.ink,
                        textDecorationLine: done ? "line-through" : "none",
                        textAlign: rtl ? "right" : "left" }}>
-          {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(n.juz))}
+          {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(juz))
+            + (now ? "  ·  " + t("ramadan.continue_here", "continue here") : "")}
         </Text>
         {!!pages && (
           <Text style={{ fontFamily: F.sans, fontSize: fs(11.5), color: C.muted, marginTop: 2,
@@ -405,57 +401,58 @@ function NightRow({ n, now, read, onToggle, onRead }) {
   );
 }
 
-/* One juz a night, laid out night by night. */
-function Nights({ st, read, onToggle, onRead }) {
+/* The khatm as a path through the 30 juz — the masjid completes the Qur'an on
+   the 27th night, so the goal is the thirty, not one tied to each night. Juz
+   already read fold into a single line; the next unread one is marked to carry
+   on; the rest reveal with "All 30 juz". */
+function Journey({ read, onToggle, onRead }) {
   const { t, fs, rtl } = useApp();
   const [all, setAll] = useState(false);
-  const [past, setPast] = useState(false);
-  const nights = [...st.past, st.tonight, ...st.ahead];
-  const behind = nights.filter(n => n.night < st.night);
-  const ahead = nights.filter(n => n.night > st.night);
-  const shown = all ? ahead : ahead.slice(0, AHEAD);
+  const [back, setBack] = useState(false);
+  const juz = Array.from({ length: 30 }, (_, i) => i + 1);
+  const next = nextUnread(read);
+  const doneJuz = juz.filter(j => read.includes(j));
+  const rest = juz.filter(j => !read.includes(j));
+  const shown = all ? rest : rest.slice(0, AHEAD + 1);
 
   return (
     <View>
-      <Heading tag={t("ramadan.one_juz", "One juz")}>
-        {t("ramadan.night_by_night", "Night by night")}
+      <Heading tag={t("ramadan.your_khatm", "Your khatm")}>
+        {t("ramadan.juz_by_juz", "Juz by juz")}
       </Heading>
       <RowGroup>
-        {behind.length && !past ? (
-          <Press onPress={() => { tap(); setPast(true); }}
+        {doneJuz.length && !back ? (
+          <Press onPress={() => { tap(); setBack(true); }}
                  style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
                           gap: 11, paddingVertical: 12, paddingHorizontal: 14,
                           backgroundColor: C.paper }}>
-            <View style={{ width: 40, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: fs(15), color: C.muted }}>
-                {`1–${behind.length}`}
-              </Text>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.gold,
+                           alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="checkmark" size={16} color={C.brand900} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.sansSemi, fontSize: fs(13), color: C.muted,
                              textAlign: rtl ? "right" : "left" }}>
-                {t("ramadan.n_nights_behind_you", "{n} nights behind you")
-                  .replace("{n}", String(behind.length))}
+                {t("ramadan.n_juz_read", "{n} juz read").replace("{n}", String(doneJuz.length))}
               </Text>
               <Text style={{ fontFamily: F.sans, fontSize: fs(11.5), color: C.muted, marginTop: 2,
                              textAlign: rtl ? "right" : "left" }}>
-                {t("ramadan.juz_a_to_b_look_back", "Juz {a} to {b} · tap to look back")
-                  .replace("{a}", "1").replace("{b}", String(behind.length))}
+                {t("ramadan.tap_to_look_back", "tap to look back")}
               </Text>
             </View>
             <Ionicons name="chevron-down" size={16} color={C.muted} />
           </Press>
-        ) : behind.map(n => <NightRow key={n.night} n={n} read={read} onToggle={onToggle} onRead={onRead} />)}
+        ) : doneJuz.map(j => (
+          <JuzRow key={j} juz={j} read={read} onToggle={onToggle} onRead={onRead} />))}
 
-        <NightRow n={st.tonight} now read={read} onToggle={onToggle} onRead={onRead} />
-        {shown.map(n => <NightRow key={n.night} n={n} read={read} onToggle={onToggle} onRead={onRead} />)}
+        {shown.map(j => (
+          <JuzRow key={j} juz={j} now={j === next} read={read} onToggle={onToggle} onRead={onRead} />))}
 
-        {ahead.length > AHEAD ? (
+        {rest.length > AHEAD + 1 ? (
           <Press onPress={() => { tap(); setAll(v => !v); }}
                  style={{ paddingVertical: 12, paddingHorizontal: 14, alignItems: "center" }}>
             <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
-              {(all ? t("ramadan.fewer_nights", "Fewer nights")
-                    : t("ramadan.all_n_nights", "All {n} nights").replace("{n}", String(st.total)))} ›
+              {(all ? t("ramadan.fewer_juz", "Fewer juz") : t("ramadan.all_30_juz", "All 30 juz"))} ›
             </Text>
           </Press>) : null}
       </RowGroup>
@@ -808,7 +805,7 @@ function Month({ access, now, navigation }) {
             <RmRow key={l.rakahs} k={l.rakahs} v={l.name || tbc} sub={l.role} first />))}
         </RowGroup>
         </View>
-        {!!st && <Nights st={st} read={juzRead} onToggle={toggleJuz} onRead={read} />}
+        {!!st && <Journey read={juzRead} onToggle={toggleJuz} onRead={read} />}
 
         <Heading>{t("ramadan.bayaan", "Bayaan")}</Heading>
         <Lead>{t("ramadan.two_talks_a_day_one", "Two talks a day, one after Asr and one after Isha.")
