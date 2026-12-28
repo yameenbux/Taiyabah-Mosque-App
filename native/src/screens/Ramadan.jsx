@@ -362,7 +362,10 @@ function NightRow({ n, now, read, onToggle, onRead }) {
                    backgroundColor: now ? C.tintPlum : "transparent" }}>
       {/* The node on the journey: tap to mark this juz read, tap again to undo. */}
       <Press onPress={() => { tap(); onToggle(n.juz); }} hitSlop={8}
-             accessibilityLabel={t("ramadan.mark_juz_read", "Mark juz {n} read").replace("{n}", String(n.juz))}
+             accessibilityRole="checkbox" accessibilityState={{ checked: done }}
+             accessibilityLabel={(done
+               ? t("ramadan.juz_n_read", "Juz {n}, read")
+               : t("ramadan.juz_n_mark_read", "Juz {n}, mark read")).replace("{n}", String(n.juz))}
              style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center",
                       justifyContent: "center", backgroundColor: done ? C.gold : "transparent",
                       borderWidth: done ? 0 : 1.5, borderColor: now ? C.gold : C.line }}>
