@@ -25,7 +25,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, Image, Switch, Share } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path, Circle } from "react-native-svg";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Easing, cancelAnimation } from "react-native-reanimated";
 import { useReduceMotion, EASE } from "../motion";
 import { C, F, R } from "../theme";
@@ -37,6 +37,7 @@ import { allDays } from "../timetable";
 import { shortDate, dowDay } from "../dates";
 import { nowLondon, pretty } from "../prayer";
 import { ramadanAccess, firstNightBegins, countdown, sehriEnds } from "../ramadan";
+import { readSetFor, khatmState } from "../khatm";
 import MUSHAF from "../data/mushaf.json";
 import RAMADAN from "../data/ramadan.json";
 
@@ -170,47 +171,68 @@ function RollNumber({ value, style, height }) {
 /* How many nights are shown ahead of tonight before "All 30 nights". */
 const AHEAD = 4;
 
-/* Where the month has got to in the Qurʼan. */
-function Progress({ st, onRead }) {
+/* The crescent in a gold ring that fills as the khatm is read — the face of the
+   personal tracker. The ring IS the progress, so it is drawn, not animated. */
+function KhatmRing({ done, total, size = 60 }) {
+  const stroke = 5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const frac = total ? Math.min(1, done / total) : 0;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size} style={{ position: "absolute" }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.line} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.gold} strokeWidth={stroke} fill="none"
+                strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </Svg>
+      <Svg width={size * 0.42} height={size * 0.42} viewBox="0 0 24 24">
+        <Path d={MOON_PATH} fill={C.brand700} stroke={C.brand700} strokeWidth={0.6} />
+      </Svg>
+    </View>
+  );
+}
+
+/* The personal khatm: how many of the 30 juz the reader has marked read, and
+   whether that keeps pace with the night the month is on. The count is the
+   reader's own — it moves only when they tick a night, never with the date. */
+function Progress({ st, read, onRead }) {
   const { t, fs, rtl } = useApp();
+  const ks = khatmState(read, st.night);
   const pages = juzPages(st.juz);
+  const status = ks.complete
+    ? t("ramadan.khatm_complete", "Khatm complete — taqabbal Allāh")
+    : ks.behind > 0
+      ? t("ramadan.khatm_n_behind", "{n} juz behind · you can still catch up").replace("{n}", String(ks.behind))
+      : t("ramadan.khatm_on_track", "On track · khatm by the 27th");
   return (
     <Card>
-      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 13 }}>
+        <KhatmRing done={ks.done} total={30} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: fs(14), color: C.ink,
+          <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: 1.6,
+                         textTransform: "uppercase", color: C.goldInk,
                          textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.tonights_juz", "Tonight’s juz")}
+            {t("ramadan.your_khatm", "Your khatm")}
           </Text>
-          <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: C.muted, marginTop: 2,
+          <Text style={{ fontFamily: F.display, fontSize: fs(21), color: C.ink, marginTop: 2,
                          textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(st.juz))
-              + (pages ? " · " + t("ramadan.pages_a_b", "pages {a}–{b}")
-                   .replace("{a}", String(pages.from)).replace("{b}", String(pages.to)) : "")}
+            {t("ramadan.n_of_30_juz", "{n} / 30 juz").replace("{n}", String(ks.done))}
+          </Text>
+          <Text style={{ fontFamily: F.sans, fontSize: fs(11.5),
+                         color: ks.behind > 0 ? C.goldInk : C.muted, marginTop: 3,
+                         textAlign: rtl ? "right" : "left" }}>
+            {status}
           </Text>
         </View>
-        <Press onPress={() => { tap(); onRead(pages && pages.from); }}
-               style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
-                        paddingHorizontal: 13, paddingVertical: 7 }}>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
-            {t("ramadan.read_it", "Read it")}
-          </Text>
-        </Press>
-      </View>
-      <View style={{ height: 7, borderRadius: R.pill, backgroundColor: C.line, overflow: "hidden" }}>
-        <View style={{ width: `${(st.night / st.total * 100).toFixed(1)}%`, height: 7,
-                       borderRadius: R.pill, backgroundColor: C.brand700 }} />
-      </View>
-      <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between", gap: 8 }}>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: fs(11), color: C.muted }}>
-          {t("ramadan.juz_n_of_m", "Juz {n} of {m}")
-            .replace("{n}", String(st.juz)).replace("{m}", String(Math.min(st.total, 30)))}
-        </Text>
-        <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: C.muted }}>
-          {st.nightsToEid > 0
-            ? t("ramadan.n_nights_to_go", "{n} nights to go").replace("{n}", String(st.nightsToEid))
-            : t("ramadan.the_last_night", "The last night")}
-        </Text>
+        {!ks.complete && (
+          <Press onPress={() => { tap(); onRead(pages && pages.from); }}
+                 style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
+                          paddingHorizontal: 13, paddingVertical: 7 }}>
+            <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
+              {t("ramadan.read_it", "Read it")}
+            </Text>
+          </Press>)}
       </View>
     </Card>
   );
@@ -329,16 +351,24 @@ function Tiles({ onTimes, onShare, onZakat }) {
 }
 
 /* One night: its number and date, its juz and pages, and a way in. */
-function NightRow({ n, now, onRead }) {
+function NightRow({ n, now, read, onToggle, onRead }) {
   const { t, fs, rtl } = useApp();
   const pages = juzPages(n.juz);
+  const done = read.includes(n.juz);
   const d = new Date(n.iso + "T12:00:00");
   return (
-    <Press onPress={() => { tap(); onRead(pages && pages.from); }}
-           style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11,
-                    paddingVertical: 11, paddingHorizontal: 14,
-                    backgroundColor: now ? C.tintPlum : "transparent" }}>
-      <View style={{ width: 40, alignItems: "center" }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11,
+                   paddingVertical: 11, paddingHorizontal: 14,
+                   backgroundColor: now ? C.tintPlum : "transparent" }}>
+      {/* The node on the journey: tap to mark this juz read, tap again to undo. */}
+      <Press onPress={() => { tap(); onToggle(n.juz); }} hitSlop={8}
+             accessibilityLabel={t("ramadan.mark_juz_read", "Mark juz {n} read").replace("{n}", String(n.juz))}
+             style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center",
+                      justifyContent: "center", backgroundColor: done ? C.gold : "transparent",
+                      borderWidth: done ? 0 : 1.5, borderColor: now ? C.gold : C.line }}>
+        {done ? <Ionicons name="checkmark" size={16} color={C.brand900} /> : null}
+      </Press>
+      <View style={{ width: 34, alignItems: "center" }}>
         <Text style={{ fontFamily: F.display, fontSize: fs(now ? 18 : 17),
                        color: now ? C.brand700 : C.ink }}>{n.night}</Text>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(9), letterSpacing: 0.5,
@@ -347,7 +377,9 @@ function NightRow({ n, now, onRead }) {
         </Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.sansSemi, fontSize: fs(13.5), color: C.ink,
+        <Text style={{ fontFamily: F.sansSemi, fontSize: fs(13.5),
+                       color: done ? C.muted : C.ink,
+                       textDecorationLine: done ? "line-through" : "none",
                        textAlign: rtl ? "right" : "left" }}>
           {t("ramadan.juz_n", "Juz {n}").replace("{n}", String(n.juz))}
         </Text>
@@ -358,19 +390,20 @@ function NightRow({ n, now, onRead }) {
               .replace("{a}", String(pages.from)).replace("{b}", String(pages.to))}
           </Text>)}
       </View>
-      <View style={{ borderRadius: R.pill, paddingHorizontal: now ? 13 : 12,
-                     paddingVertical: now ? 7 : 6,
-                     backgroundColor: now ? C.brand700 : "transparent",
-                     borderWidth: now ? 0 : 1, borderColor: C.line }}>
+      <Press onPress={() => { tap(); onRead(pages && pages.from); }}
+             style={{ borderRadius: R.pill, paddingHorizontal: now ? 13 : 12,
+                      paddingVertical: now ? 7 : 6,
+                      backgroundColor: now ? C.brand700 : "transparent",
+                      borderWidth: now ? 0 : 1, borderColor: C.line }}>
         <Text style={{ fontFamily: F.sansSemi, fontSize: fs(11.5),
                        color: now ? C.cream : C.goldInk }}>{t("ramadan.read", "Read")}</Text>
-      </View>
-    </Press>
+      </Press>
+    </View>
   );
 }
 
 /* One juz a night, laid out night by night. */
-function Nights({ st, onRead }) {
+function Nights({ st, read, onToggle, onRead }) {
   const { t, fs, rtl } = useApp();
   const [all, setAll] = useState(false);
   const [past, setPast] = useState(false);
@@ -409,10 +442,10 @@ function Nights({ st, onRead }) {
             </View>
             <Ionicons name="chevron-down" size={16} color={C.muted} />
           </Press>
-        ) : behind.map(n => <NightRow key={n.night} n={n} onRead={onRead} />)}
+        ) : behind.map(n => <NightRow key={n.night} n={n} read={read} onToggle={onToggle} onRead={onRead} />)}
 
-        <NightRow n={st.tonight} now onRead={onRead} />
-        {shown.map(n => <NightRow key={n.night} n={n} onRead={onRead} />)}
+        <NightRow n={st.tonight} now read={read} onToggle={onToggle} onRead={onRead} />
+        {shown.map(n => <NightRow key={n.night} n={n} read={read} onToggle={onToggle} onRead={onRead} />)}
 
         {ahead.length > AHEAD ? (
           <Press onPress={() => { tap(); setAll(v => !v); }}
@@ -547,7 +580,7 @@ function Booking({ st, open }) {
 }
 
 function Month({ access, now, navigation }) {
-  const { t, fs, rtl } = useApp();
+  const { t, fs, rtl, khatm, toggleKhatmJuz } = useApp();
   /* Whether the committee is taking iʿtikāf bookings, asked of Postgres
      rather than of a flag in the app so the two platforms cannot disagree.
      It answers false while the database has no such function. */
@@ -569,6 +602,10 @@ function Month({ access, now, navigation }) {
      "Tonight" stand down rather than print the thirtieth night over Eid. */
   const last = access.state;
   const st = access.trailing ? null : last;
+  /* The reader's own khatm, scoped to this Ramadan year so last year's ticks
+     don't carry over. Toggling a juz writes straight to the on-device blob. */
+  const juzRead = readSetFor(khatm, st && st.year);
+  const toggleJuz = juz => { if (st) toggleKhatmJuz(juz, st.year); };
   const days = allDays();
   /* Open EARLY — in the week before the first night — and there is no night
      to be on yet, so the hero and the two computed cards stand down and the
@@ -722,7 +759,7 @@ function Month({ access, now, navigation }) {
               <RmRow first k={t("ramadan.isha_jamaah", "Isha jamāʿah")}
                      v={tm.isha ? pretty(tm.isha) : tbc} />
             </RowGroup>
-            <Progress st={st} onRead={read} />
+            <Progress st={st} read={juzRead} onRead={read} />
           </View>)}
 
         {/* Leading, the nudge and the tiles need no night: the week before
@@ -768,7 +805,7 @@ function Month({ access, now, navigation }) {
             <RmRow key={l.rakahs} k={l.rakahs} v={l.name || tbc} sub={l.role} first />))}
         </RowGroup>
         </View>
-        {!!st && <Nights st={st} onRead={read} />}
+        {!!st && <Nights st={st} read={juzRead} onToggle={toggleJuz} onRead={read} />}
 
         <Heading>{t("ramadan.bayaan", "Bayaan")}</Heading>
         <Lead>{t("ramadan.two_talks_a_day_one", "Two talks a day, one after Asr and one after Isha.")
