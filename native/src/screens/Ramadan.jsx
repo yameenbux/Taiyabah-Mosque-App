@@ -22,11 +22,11 @@
  * thing should say one thing. Everything that was explaining itself has gone.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, Image, Switch, Share } from "react-native";
+import { View, Text, Image, Switch, Share, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle } from "react-native-svg";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Easing, cancelAnimation } from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withDelay, interpolate, runOnJS, Easing, cancelAnimation } from "react-native-reanimated";
 import { useReduceMotion, EASE } from "../motion";
 import { C, F, R, dual } from "../theme";
 import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, tap, open } from "../ui";
@@ -984,6 +984,105 @@ function Month({ access, now, navigation }) {
   );
 }
 
+/* The cinematic open. Tapping into the Ramadan section plays a short cine-mode
+   title card — letterbox bars frame "Ramadan is here" in gold-and-cream over a
+   starlit plum field, hold a beat, then draw back to reveal the section. It is a
+   drawn sequence, timed to the reveal of RamadanBody below. No face anywhere,
+   per the masjid rule; skipped whole under Reduce Motion (the gate above never
+   mounts it). The bezier is the house ease-out for cinematic entrances. */
+const CINE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+const CINE = { frameIn: 100, frameDur: 820, hold: 1650, revealDur: 820 };
+
+function RamadanIntro({ onDone }) {
+  const { height } = useWindowDimensions();
+  const frame = useSharedValue(0);    // bars slide in, title fades + scales in
+  const reveal = useSharedValue(0);   // bars slide out, veil fades, title lifts away
+  useEffect(() => {
+    frame.value = withDelay(CINE.frameIn, withTiming(1, { duration: CINE.frameDur, easing: CINE_EASE }));
+    reveal.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE },
+      fin => { if (fin) runOnJS(onDone)(); }));
+    return () => { cancelAnimation(frame); cancelAnimation(reveal); };
+  }, []);
+
+  const barH = height * 0.5;
+  /* Each bar rests off-screen (hiddenY), frames to cover ~16% at the edge
+     (framedY), then returns off-screen on the reveal. frame then reveal never
+     overlap, so the two terms simply add. */
+  const topBar = useAnimatedStyle(() => {
+    const hiddenY = -0.5 * height, framedY = -0.34 * height;
+    return { transform: [{ translateY: hiddenY + frame.value * (framedY - hiddenY) + reveal.value * (hiddenY - framedY) }] };
+  });
+  const botBar = useAnimatedStyle(() => {
+    const hiddenY = 0.5 * height, framedY = 0.34 * height;
+    return { transform: [{ translateY: hiddenY + frame.value * (framedY - hiddenY) + reveal.value * (hiddenY - framedY) }] };
+  });
+  const veil = useAnimatedStyle(() => ({ opacity: 1 - reveal.value }));
+  const titleStyle = useAnimatedStyle(() => ({
+    opacity: frame.value * (1 - reveal.value),
+    transform: [
+      { scale: interpolate(frame.value, [0, 1], [1.08, 1]) },
+      { translateY: interpolate(reveal.value, [0, 1], [0, -26]) },
+    ],
+  }));
+  const ruleStyle = useAnimatedStyle(() => ({
+    width: interpolate(frame.value, [0.4, 1], [0, 132], "clamp") * (1 - reveal.value),
+  }));
+
+  return (
+    <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }}>
+      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, veil]}>
+        <LinearGradient colors={[C.brand700, C.brand800, C.brand900]} locations={[0, 0.5, 1]} style={{ flex: 1 }} />
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+          <StarField gold={C.gold} bright={C.goldBright} />
+        </View>
+      </Animated.View>
+
+      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, height: barH, backgroundColor: "#07040A" }, topBar]} />
+      <Animated.View style={[{ position: "absolute", bottom: 0, left: 0, right: 0, height: barH, backgroundColor: "#07040A" }, botBar]} />
+
+      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+                              alignItems: "center", justifyContent: "center", paddingHorizontal: 30 }, titleStyle]}>
+        <Text accessibilityLanguage="ar" style={{ fontFamily: F.arabic, fontSize: 30, color: C.goldBright, marginBottom: 10 }}>
+          رَمَضَان
+        </Text>
+        <Text style={{ fontFamily: F.display, fontSize: 42, lineHeight: 46, color: C.cream, textAlign: "center", letterSpacing: 0.5 }}>
+          {"Ramadan\nis here"}
+        </Text>
+        <Animated.View style={[{ height: 1.5, backgroundColor: C.gold, marginTop: 14, borderRadius: 1 }, ruleStyle]} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/* Wrap the open month so the cine-intro can reveal it: the section eases up from
+   a touch small and transparent as the overlay's bars draw back, the two timed to
+   the same beat. "Ramadan is here" is a claim, so this only ever wraps the OPEN
+   month — the pre-Ramadan countdown, which the title would contradict, never gets
+   it. Under Reduce Motion the overlay does not mount and the section shows at
+   once. This lives here, not at the screen's top, so the open/closed gate below
+   is still asked in exactly one place. */
+function MonthWithIntro(props) {
+  const reduce = useReduceMotion();
+  const [intro, setIntro] = useState(!reduce);
+  const reveal = useSharedValue(intro ? 0 : 1);
+  useEffect(() => {
+    if (!intro) return;
+    reveal.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE }));
+  }, []);
+  const bodyStyle = useAnimatedStyle(() => ({
+    opacity: reveal.value,
+    transform: [{ scale: 0.94 + 0.06 * reveal.value }],
+  }));
+  return (
+    <View style={{ flex: 1, backgroundColor: C.brand900 }}>
+      <Animated.View style={[{ flex: 1 }, bodyStyle]}>
+        <Month {...props} />
+      </Animated.View>
+      {intro && <RamadanIntro onDone={() => setIntro(false)} />}
+    </View>
+  );
+}
+
 export default function Ramadan({ navigation }) {
   const { t, fs } = useApp();
 
@@ -1038,7 +1137,7 @@ export default function Ramadan({ navigation }) {
   /* THE GATE, AND THE ONLY PLACE IT IS ASKED. Everything below this line is
      the poster; everything in Month is the month. src/ramadan.js decides
      which, so the rule is tested rather than read. */
-  if (access.open) return <Month access={access} now={now} navigation={navigation} />;
+  if (access.open) return <MonthWithIntro access={access} now={now} navigation={navigation} />;
 
   return (
     <Screen scroll={false} pad={false} bg={C.brand900}>

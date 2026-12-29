@@ -35,6 +35,7 @@ const DARK_CARD = "#24091A";
  * with the reason. A surface, a border, a dot, an icon or a shadow may sit
  * here; a line of text may not. */
 const ALLOWED = {
+  "#07040A": "the Ramadan cine-intro's letterbox bars — a near-black cinematic mat, never text",
   "#1B1119": "the notice image's letterbox — a dark mat in both themes",
   "#15060F": "the muṣḥaf reader's page ground, deliberately near-black in both",
   "#000":    "a shadow",
