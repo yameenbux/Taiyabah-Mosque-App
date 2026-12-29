@@ -28,7 +28,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle } from "react-native-svg";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, Easing, cancelAnimation } from "react-native-reanimated";
 import { useReduceMotion, EASE } from "../motion";
-import { C, F, R } from "../theme";
+import { C, F, R, dual } from "../theme";
 import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, tap, open } from "../ui";
 import { Field, ErrorBox, Submit, isPhone } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
@@ -171,13 +171,20 @@ function RollNumber({ value, style, height }) {
 /* How many nights are shown ahead of tonight before "All 30 nights". */
 const AHEAD = 4;
 
-/* The crescent in a gold ring that fills as the khatm is read — the face of the
-   personal tracker. The ring IS the progress, so it is drawn, not animated. */
-function KhatmRing({ done, total, size = 60 }) {
-  const stroke = 5;
+/* The khatm's face: a gold ring that fills as it is read, the count standing
+   inside it, and a crescent riding the leading tip of the arc — the moon travels
+   the ring as the reader completes the thirty juz. The ring IS the progress, so
+   it is drawn, not animated. No face anywhere, per the masjid rule. */
+function KhatmRing({ done, total, size = 86 }) {
+  const { fs } = useApp();
+  const stroke = 8;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const frac = total ? Math.min(1, done / total) : 0;
+  const a = (-90 + frac * 360) * Math.PI / 180;   // leading tip of the arc
+  const bead = 22;
+  const bx = size / 2 + r * Math.cos(a) - bead / 2;
+  const by = size / 2 + r * Math.sin(a) - bead / 2;
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Svg width={size} height={size} style={{ position: "absolute" }}>
@@ -186,9 +193,20 @@ function KhatmRing({ done, total, size = 60 }) {
                 strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
                 transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
-      <Svg width={size * 0.42} height={size * 0.42} viewBox="0 0 24 24">
-        <Path d={MOON_PATH} fill={C.brand700} stroke={C.brand700} strokeWidth={0.6} />
-      </Svg>
+      <View style={{ alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontFamily: F.sansBold, fontSize: fs(26), color: C.brand700, letterSpacing: -0.5 }}>
+          {done}</Text>
+        <Text style={{ fontFamily: F.sansBold, fontSize: fs(8.5), letterSpacing: 1, color: C.muted,
+                       textTransform: "uppercase", marginTop: 1 }}>{`of ${total}`}</Text>
+      </View>
+      <View style={{ position: "absolute", left: bx, top: by, width: bead, height: bead, borderRadius: bead / 2,
+                     backgroundColor: C.card, alignItems: "center", justifyContent: "center",
+                     shadowColor: "#3C0B2A", shadowOpacity: 0.28, shadowRadius: 4,
+                     shadowOffset: { width: 0, height: 1 }, elevation: 2 }}>
+        <Svg width={13} height={13} viewBox="0 0 24 24">
+          <Path d={MOON_PATH} fill={C.gold} stroke={C.gold} strokeWidth={0.6} />
+        </Svg>
+      </View>
     </View>
   );
 }
@@ -203,53 +221,70 @@ function Progress({ st, read, onRead, onListen }) {
      count — this is their khatm, taken at their pace. */
   const next = nextUnread(read);
   const pages = next ? juzPages(next) : null;
-  const status = ks.complete
-    ? t("ramadan.khatm_complete", "Khatm complete — taqabbal Allāh")
+  /* The status pill: green when on pace, gold when behind or complete. The green
+     ink is kept within the theme's contrast-checked range for light and dark via
+     dual() — the palette carries tintGreen but no green ink of its own. */
+  const okInk = dual("#2F6A49", "#86C79A");
+  const pill = ks.complete
+    ? { label: t("ramadan.khatm_pill_complete", "Complete"), bg: C.tintGold, ink: C.goldInk }
     : ks.behind > 0
-      ? t("ramadan.khatm_n_behind", "{n} juz behind · you can still catch up").replace("{n}", String(ks.behind))
-      : t("ramadan.khatm_on_track", "On track · khatm by the 27th");
+      ? { label: t("ramadan.khatm_pill_behind", "{n} behind").replace("{n}", String(ks.behind)), bg: C.tintGold, ink: C.goldInk }
+      : { label: t("ramadan.khatm_pill_on_track", "On track"), bg: C.tintGreen, ink: okInk };
+  const big = ks.complete
+    ? t("ramadan.khatm_done_title", "Qurʼan complete")
+    : t("ramadan.khatm_finishing", "Finishing on the 27th");
+  const sub = ks.complete
+    ? t("ramadan.khatm_taqabbal", "taqabbal Allāhu minnā")
+    : ks.done === 0
+      ? t("ramadan.khatm_all_ahead", "30 juzʼ ahead of you")
+      : t("ramadan.khatm_to_go", "{n} juzʼ to go").replace("{n}", String(ks.remaining));
   return (
     <Card>
-      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 13 }}>
-        <KhatmRing done={ks.done} total={30} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: 1.6,
-                         textTransform: "uppercase", color: C.goldInk,
-                         textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.your_khatm", "Your khatm")}
-          </Text>
-          <Text style={{ fontFamily: F.display, fontSize: fs(21), color: C.ink, marginTop: 2,
-                         textAlign: rtl ? "right" : "left" }}>
-            {t("ramadan.n_of_30_juz", "{n} / 30 juz").replace("{n}", String(ks.done))}
-          </Text>
-          <Text style={{ fontFamily: F.sans, fontSize: fs(11.5),
-                         color: ks.behind > 0 ? C.goldInk : C.muted, marginTop: 3,
-                         textAlign: rtl ? "right" : "left" }}>
-            {status}
-          </Text>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
+                     justifyContent: "space-between" }}>
+        <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: 1.8,
+                       textTransform: "uppercase", color: C.goldInk }}>
+          {t("ramadan.your_khatm", "Your khatm")}
+        </Text>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6,
+                       backgroundColor: pill.bg, borderRadius: R.pill,
+                       paddingHorizontal: 10, paddingVertical: 4 }}>
+          <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: pill.ink }} />
+          <Text style={{ fontFamily: F.sansBold, fontSize: fs(11.5), color: pill.ink }}>{pill.label}</Text>
         </View>
-        {!ks.complete && (
-          <View style={{ alignItems: "stretch", gap: 7 }}>
-            <Press onPress={() => { tap(); onRead(pages && pages.from); }}
-                   style={{ borderWidth: 1, borderColor: C.line, borderRadius: R.pill,
-                            paddingHorizontal: 13, paddingVertical: 7, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.goldInk }}>
-                {t("ramadan.read_it", "Read it")}
-              </Text>
-            </Press>
-            <Press onPress={() => { tap(); onListen && next && onListen(next); }}
-                   accessibilityRole="button"
-                   accessibilityLabel={t("ramadan.listen_to_juz", "Listen to juz {n}").replace("{n}", String(next || ""))}
-                   style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
-                            justifyContent: "center", gap: 5, backgroundColor: C.brand700,
-                            borderRadius: R.pill, paddingHorizontal: 13, paddingVertical: 7 }}>
-              <Ionicons name="headset" size={13} color={C.cream} />
-              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12.5), color: C.cream }}>
-                {t("ramadan.listen", "Listen")}
-              </Text>
-            </Press>
-          </View>)}
       </View>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 16,
+                     marginTop: 13 }}>
+        <KhatmRing done={ks.done} total={30} size={86} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: F.sansBold, fontSize: fs(16.5), color: C.ink,
+                         textAlign: rtl ? "right" : "left" }}>{big}</Text>
+          <Text style={{ fontFamily: F.sans, fontSize: fs(12), color: C.muted, marginTop: 4,
+                         textAlign: rtl ? "right" : "left" }}>{sub}</Text>
+        </View>
+      </View>
+      {!ks.complete && (
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 9, marginTop: 15 }}>
+          <Press onPress={() => { tap(); onRead(pages && pages.from); }}
+                 accessibilityRole="button"
+                 style={{ flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 13,
+                          paddingVertical: 11, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(13.5), color: C.goldInk }}>
+              {t("ramadan.read_it", "Read it")}
+            </Text>
+          </Press>
+          <Press onPress={() => { tap(); onListen && next && onListen(next); }}
+                 accessibilityRole="button"
+                 accessibilityLabel={t("ramadan.listen_to_juz", "Listen to juz {n}").replace("{n}", String(next || ""))}
+                 style={{ flex: 1.35, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center",
+                          justifyContent: "center", gap: 7, backgroundColor: C.brand700,
+                          borderRadius: 13, paddingVertical: 11 }}>
+            <Ionicons name="headset" size={16} color={C.cream} />
+            <Text style={{ fontFamily: F.sansBold, fontSize: fs(13.5), color: C.cream }}>
+              {t("ramadan.listen", "Listen")}
+            </Text>
+          </Press>
+        </View>)}
     </Card>
   );
 }
