@@ -64,3 +64,12 @@ test("audio URL shape, queue length, and reciter list", () => {
   assert.equal(RECITERS.length, 13);
   assert.ok(RECITERS.every(r => r.id && r.name && r.bitrate));
 });
+
+test("every reciter has a unique two-letter monogram", () => {
+  // The Listen picker shows a monogram tile per reciter (no faces, per the
+  // masjid rule); if two collided the sheet would read as a duplicate.
+  assert.ok(RECITERS.every(r => /^[A-Z]{2}$/.test(r.mono)),
+    "each reciter needs a 2-uppercase-letter mono");
+  assert.equal(new Set(RECITERS.map(r => r.mono)).size, RECITERS.length,
+    "monograms must be unique");
+});

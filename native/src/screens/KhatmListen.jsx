@@ -12,8 +12,8 @@
  * taps through to the muṣḥaf — a screen that owned the player would silence it
  * on the way out. This screen only drives that provider through useKhatmAudio().
  */
-import React, { useEffect } from "react";
-import { View, Text } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, F, R } from "../theme";
 import { Screen, Hero, Heading, Card, P, Note, PageFoot, Press, tap } from "../ui";
@@ -29,6 +29,17 @@ const SPEEDS = [0.75, 1, 1.25, 1.5];
 function juzStartPage(juz) {
   const jp = MUSHAF.juzPage || {};
   return jp[juz] ? +jp[juz] : null;
+}
+
+/* A reciter's monogram tile — a gold square with the two-letter mark. Stands in
+   for the artwork a photo would carry, which the masjid rule forbids. */
+function Mono({ text, size = 46 }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: C.gold,
+                   alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontFamily: F.sansBold, fontSize: size * 0.4, color: C.brand700, letterSpacing: 0.5 }}>
+        {text}</Text>
+    </View>);
 }
 
 export default function KhatmListen({ route, navigation }) {
@@ -50,6 +61,16 @@ export default function KhatmListen({ route, navigation }) {
   useEffect(() => { open(juz); }, [juz, open]);
 
   const { idx, count, playing, error, reciter, speed } = audio;
+  const rec = RECITERS.find(r => r.id === reciter) || RECITERS[0];
+  const [sheetOpen, setSheetOpen] = useState(false);
+  /* The "HD" spec badge — shown for the 128 kbps editions. `dark` picks the
+     on-plum variant used inside the reciter sheet. */
+  const hdBadge = dark => (
+    <View style={{ borderWidth: 1, borderColor: "rgba(198,162,76,.55)", borderRadius: 5,
+                   paddingHorizontal: 5, paddingVertical: 1 }}>
+      <Text style={{ fontFamily: F.sansBold, fontSize: fs(9), letterSpacing: 1,
+                     color: dark ? C.gold : C.goldInk }}>HD</Text>
+    </View>);
   const startPage = juzStartPage(juz);
   const range = juzAyahRange(juz);
   const alreadyRead = year != null && Array.isArray(khatm && khatm.read)
@@ -145,20 +166,27 @@ export default function KhatmListen({ route, navigation }) {
         </Press>)}
 
       <Heading>{t("listen.reciter", "Reciter")}</Heading>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {RECITERS.map(r => {
-          const on = r.id === reciter;
-          return (
-            <Press key={r.id} onPress={() => { tap(); audio.pickReciter(r.id); }}
-                   accessibilityRole="button" accessibilityState={{ selected: on }}
-                   style={{ borderRadius: R.pill, paddingHorizontal: 13, paddingVertical: 8,
-                            backgroundColor: on ? C.brand700 : C.card,
-                            borderWidth: 1, borderColor: on ? C.brand700 : C.line }}>
-              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12),
-                             color: on ? C.cream : C.ink }}>{r.name}</Text>
-            </Press>);
-        })}
-      </View>
+      {/* Collapsed selector — one row, opening the sheet below. Thirteen reciters
+          laid out flat used the whole screen; this keeps the player in view. */}
+      <Press onPress={() => { tap(); setSheetOpen(true); }}
+             accessibilityRole="button"
+             accessibilityLabel={t("listen.choose_reciter", "Choose a reciter")}
+             accessibilityValue={{ text: rec.name }}
+             style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 13,
+                      backgroundColor: C.card, borderRadius: R.card, borderWidth: 1, borderColor: C.line,
+                      paddingVertical: 11, paddingHorizontal: 14 }}>
+        <Mono text={rec.mono} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15.5), color: C.ink,
+                         textAlign: rtl ? "right" : "left" }}>{rec.name}</Text>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, marginTop: 3 }}>
+            <Text style={{ fontFamily: F.sans, fontSize: fs(11.5), color: C.muted }}>
+              {t("listen.murattal", "Murattal")}</Text>
+            {rec.bitrate >= 128 && hdBadge(false)}
+          </View>
+        </View>
+        <Ionicons name="chevron-down" size={18} color={C.muted} />
+      </Press>
 
       <Heading>{t("listen.speed", "Speed")}</Heading>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>
@@ -182,6 +210,61 @@ export default function KhatmListen({ route, navigation }) {
       </P>
 
       <PageFoot note={t("listen.on_device_note", "Recitation streams from the Islamic Network CDN. Your khatm is kept on this phone alone.")} />
+
+      {/* Reciter sheet — the app's bottom-sheet pattern, dressed as a deep plum
+          surface so the thirteen voices read at a glance. The outer press
+          dismisses; the inner one swallows taps so the sheet itself does not. */}
+      <Modal transparent visible={sheetOpen} animationType="fade"
+             onRequestClose={() => setSheetOpen(false)}>
+        <Press onPress={() => setSheetOpen(false)}
+               style={{ flex: 1, backgroundColor: "rgba(21,6,15,.55)", justifyContent: "flex-end" }}>
+          <Press onPress={() => {}}
+                 style={{ backgroundColor: C.brand700, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+                          paddingTop: 10, paddingBottom: 18, maxHeight: "78%" }}>
+            <View style={{ width: 42, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,.26)",
+                           alignSelf: "center", marginBottom: 8 }} />
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-end",
+                           justifyContent: "space-between", paddingHorizontal: 22, paddingBottom: 12 }}>
+              <View>
+                <Text style={{ fontFamily: F.sansBold, fontSize: fs(9.5), letterSpacing: 2.2, color: C.gold }}>
+                  {t("listen.reciter", "Reciter").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.sansBold, fontSize: fs(22), color: C.cream, marginTop: 3,
+                               textAlign: rtl ? "right" : "left" }}>
+                  {t("listen.choose_reciter", "Choose a reciter")}</Text>
+              </View>
+              <Text style={{ fontFamily: F.sansSemi, fontSize: fs(12), color: "rgba(243,239,227,.5)" }}>
+                {t("listen.reciter_count", "{n} qurrāʾ").replace("{n}", String(RECITERS.length))}</Text>
+            </View>
+            <ScrollView style={{ paddingHorizontal: 12 }} contentContainerStyle={{ paddingBottom: 6 }}>
+              {RECITERS.map(r => {
+                const on = r.id === reciter;
+                return (
+                  <Press key={r.id} onPress={() => { tap(); audio.pickReciter(r.id); setSheetOpen(false); }}
+                         accessibilityRole="button" accessibilityState={{ selected: on }}
+                         accessibilityLabel={r.name}
+                         style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 13,
+                                  borderRadius: 15, padding: 10,
+                                  backgroundColor: on ? "rgba(198,162,76,.16)" : "transparent" }}>
+                    <Mono text={r.mono} size={44} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: F.sansBold, fontSize: fs(15), color: C.cream,
+                                     textAlign: rtl ? "right" : "left" }}>{r.name}</Text>
+                      <Text style={{ fontFamily: F.sans, fontSize: fs(11), color: "rgba(243,239,227,.52)",
+                                     marginTop: 1, textAlign: rtl ? "right" : "left" }}>
+                        {t("listen.murattal", "Murattal")}</Text>
+                    </View>
+                    {on ? (
+                      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.gold,
+                                     alignItems: "center", justifyContent: "center" }}>
+                        <Ionicons name="checkmark" size={15} color={C.brand700} />
+                      </View>
+                    ) : (r.bitrate >= 128 ? hdBadge(true) : null)}
+                  </Press>);
+              })}
+            </ScrollView>
+          </Press>
+        </Press>
+      </Modal>
     </Screen>
   );
 }

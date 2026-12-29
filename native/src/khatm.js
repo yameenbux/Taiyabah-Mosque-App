@@ -83,20 +83,24 @@ export function juzAyahRange(juz) {
 // The reciters offered on the Listen screen, each an AlQuran Cloud audio
 // edition. `bitrate` is the one the CDN actually serves that edition at, probed
 // against cdn.islamic.network (not every edition carries 128).
+/* `mono` is the two-letter monogram the Listen picker tiles each reciter with —
+   no faces, per the masjid rule. Drawn from the name each reciter is known by
+   and kept unique by hand (a unit test guards both). `bitrate` is the pinned
+   stream quality: 128 kbps shows an "HD" badge, 64 does not. */
 export const RECITERS = [
-  { id: "ar.alafasy", name: "Mishary Rashid Alafasy", bitrate: 128 },
-  { id: "ar.husary", name: "Mahmoud Khalil Al-Husary", bitrate: 128 },
-  { id: "ar.minshawi", name: "Mohamed Siddiq Al-Minshawi", bitrate: 128 },
-  { id: "ar.mahermuaiqly", name: "Maher Al-Muaiqly", bitrate: 128 },
-  { id: "ar.hudhaify", name: "Ali Al-Hudhaify", bitrate: 128 },
-  { id: "ar.muhammadayyoub", name: "Muhammad Ayyoub", bitrate: 128 },
-  { id: "ar.ahmedajamy", name: "Ahmed Al-Ajamy", bitrate: 128 },
-  { id: "ar.shaatree", name: "Abu Bakr Ash-Shaatree", bitrate: 128 },
-  { id: "ar.abdulbasitmurattal", name: "Abdul Basit (Murattal)", bitrate: 64 },
-  { id: "ar.abdurrahmaansudais", name: "Abdur-Rahman As-Sudais", bitrate: 64 },
-  { id: "ar.saoodshuraym", name: "Saʿood Al-Shuraym", bitrate: 64 },
-  { id: "ar.hanirifai", name: "Hani Ar-Rifai", bitrate: 64 },
-  { id: "ar.abdullahbasfar", name: "Abdullah Basfar", bitrate: 64 },
+  { id: "ar.alafasy", name: "Mishary Rashid Alafasy", bitrate: 128, mono: "AF" },
+  { id: "ar.husary", name: "Mahmoud Khalil Al-Husary", bitrate: 128, mono: "HU" },
+  { id: "ar.minshawi", name: "Mohamed Siddiq Al-Minshawi", bitrate: 128, mono: "MN" },
+  { id: "ar.mahermuaiqly", name: "Maher Al-Muaiqly", bitrate: 128, mono: "MU" },
+  { id: "ar.hudhaify", name: "Ali Al-Hudhaify", bitrate: 128, mono: "HD" },
+  { id: "ar.muhammadayyoub", name: "Muhammad Ayyoub", bitrate: 128, mono: "AY" },
+  { id: "ar.ahmedajamy", name: "Ahmed Al-Ajamy", bitrate: 128, mono: "AJ" },
+  { id: "ar.shaatree", name: "Abu Bakr Ash-Shaatree", bitrate: 128, mono: "SH" },
+  { id: "ar.abdulbasitmurattal", name: "Abdul Basit (Murattal)", bitrate: 64, mono: "AB" },
+  { id: "ar.abdurrahmaansudais", name: "Abdur-Rahman As-Sudais", bitrate: 64, mono: "SU" },
+  { id: "ar.saoodshuraym", name: "Saʿood Al-Shuraym", bitrate: 64, mono: "SR" },
+  { id: "ar.hanirifai", name: "Hani Ar-Rifai", bitrate: 64, mono: "RF" },
+  { id: "ar.abdullahbasfar", name: "Abdullah Basfar", bitrate: 64, mono: "BF" },
 ];
 
 // One recitation file's URL. A template literal on purpose: links.test.mjs
