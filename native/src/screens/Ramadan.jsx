@@ -32,6 +32,7 @@ import { C, F, R, dual } from "../theme";
 import { Screen, Hero, Heading, Card, Lead, RowGroup, P, Note, PageFoot, Press, StarField, tap, open } from "../ui";
 import { Field, ErrorBox, Submit, isPhone } from "../form";
 import { rpc, itikafIsOpen } from "../supabase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "../store";
 import { allDays } from "../timetable";
 import { shortDate } from "../dates";
@@ -993,16 +994,20 @@ function Month({ access, now, navigation }) {
 const CINE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 const CINE = { frameIn: 100, frameDur: 820, hold: 1650, revealDur: 820 };
 
-function RamadanIntro({ onDone }) {
+function RamadanIntro({ play, onDone }) {
   const { height } = useWindowDimensions();
   const frame = useSharedValue(0);    // bars slide in, title fades + scales in
   const reveal = useSharedValue(0);   // bars slide out, veil fades, title lifts away
+  /* Mounts as a still, opaque plum cover while the "shown today?" read is in
+     flight; the sequence only begins once `play` turns true, so a skip day
+     never flashes a half-drawn bar. */
   useEffect(() => {
+    if (!play) return;
     frame.value = withDelay(CINE.frameIn, withTiming(1, { duration: CINE.frameDur, easing: CINE_EASE }));
     reveal.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE },
       fin => { if (fin) runOnJS(onDone)(); }));
     return () => { cancelAnimation(frame); cancelAnimation(reveal); };
-  }, []);
+  }, [play]);
 
   const barH = height * 0.5;
   /* Each bar rests off-screen (hiddenY), frames to cover ~16% at the edge
@@ -1054,6 +1059,16 @@ function RamadanIntro({ onDone }) {
   );
 }
 
+/* The cine-intro plays the FIRST time the open month is entered on a given day,
+   not every time — a ~2.5s title card on every tap would wear thin across a
+   Ramadan of taps. The day last shown is kept under one key; the London date is
+   the app's own day boundary. */
+const INTRO_KEY = "ramadanIntroShownOn";
+function ymdLondon() {
+  const d = nowLondon();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
 /* Wrap the open month so the cine-intro can reveal it: the section eases up from
    a touch small and transparent as the overlay's bars draw back, the two timed to
    the same beat. "Ramadan is here" is a claim, so this only ever wraps the OPEN
@@ -1063,11 +1078,26 @@ function RamadanIntro({ onDone }) {
    is still asked in exactly one place. */
 function MonthWithIntro(props) {
   const reduce = useReduceMotion();
-  const [intro, setIntro] = useState(!reduce);
-  const reveal = useSharedValue(intro ? 0 : 1);
+  /* deciding → the stored day is still being read, body held under the cover;
+     play → first open today, run the sequence; skip → already shown, settle in. */
+  const [phase, setPhase] = useState(reduce ? "skip" : "deciding");
+  const reveal = useSharedValue(reduce ? 1 : 0);   // body opacity/scale driver
   useEffect(() => {
-    if (!intro) return;
-    reveal.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE }));
+    if (reduce) return;
+    let alive = true;
+    const today = ymdLondon();
+    AsyncStorage.getItem(INTRO_KEY).then(last => {
+      if (!alive) return;
+      if (last === today) {                         // seen today — no cinematic
+        reveal.value = withTiming(1, { duration: 220, easing: CINE_EASE });
+        setPhase("skip");
+      } else {                                      // first open today — play it
+        AsyncStorage.setItem(INTRO_KEY, today).catch(() => {});
+        reveal.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE }));
+        setPhase("play");
+      }
+    }).catch(() => { if (alive) { reveal.value = withTiming(1, { duration: 220, easing: CINE_EASE }); setPhase("skip"); } });
+    return () => { alive = false; };
   }, []);
   const bodyStyle = useAnimatedStyle(() => ({
     opacity: reveal.value,
@@ -1078,7 +1108,7 @@ function MonthWithIntro(props) {
       <Animated.View style={[{ flex: 1 }, bodyStyle]}>
         <Month {...props} />
       </Animated.View>
-      {intro && <RamadanIntro onDone={() => setIntro(false)} />}
+      {phase !== "skip" && <RamadanIntro play={phase === "play"} onDone={() => setPhase("skip")} />}
     </View>
   );
 }
