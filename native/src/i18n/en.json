@@ -1543,5 +1543,12 @@
  "update.title": "Update available",
  "update.body": "A newer version of the app is ready.",
  "update.cta": "Update",
- "update.later": "Later"
+ "update.later": "Later",
+ "review.heading": "Enjoying the app?",
+ "review.row": "Rate this app",
+ "review.row_sub": "A quick review helps the masjid reach more people, insha’Allah.",
+ "review.prompt_title": "Enjoying the Taiyabah app?",
+ "review.prompt_body": "A quick review helps the masjid reach more people, insha’Allah.",
+ "review.cta": "Rate it",
+ "review.later": "Not now"
 }

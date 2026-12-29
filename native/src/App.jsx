@@ -38,6 +38,7 @@ import Opening from "./Opening";
 import Boundary from "./Boundary";
 import FirstRun from "./FirstRun";
 import UpdateBanner from "./update-banner";
+import ReviewPrompt from "./review-prompt";
 import { startPush } from "./push";
 import { restoreTimetable, syncTimetable } from "./timetable";
 import { pingInstall } from "./install-ping";
@@ -556,6 +557,9 @@ export default function App() {
               the app and under the first-run card, that opens the store. Shows
               nothing unless the installed version is genuinely behind. */}
           <UpdateBanner />
+          {/* A gentle, once-in-a-while invitation to review the app — shows
+              only after a few opens over a few days, and never nags. */}
+          <ReviewPrompt />
           <FirstRun />
           {/* Re-arms the rolling week on launch and on every return to the
               app. Without it the reminders stop after seven days and nothing
