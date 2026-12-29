@@ -37,6 +37,7 @@ import SHEETS from "./data/sheets.json";
 import Opening from "./Opening";
 import Boundary from "./Boundary";
 import FirstRun from "./FirstRun";
+import UpdateBanner from "./update-banner";
 import { startPush } from "./push";
 import { restoreTimetable, syncTimetable } from "./timetable";
 import { pingInstall } from "./install-ping";
@@ -551,6 +552,10 @@ export default function App() {
               have, app-gate.json tells the app to show the "update required"
               screen. Fails open — see UpdateGate.jsx / app-gate.js. */}
           <UpdateGate />
+          {/* A newer native build is in the store — one dismissible bar, over
+              the app and under the first-run card, that opens the store. Shows
+              nothing unless the installed version is genuinely behind. */}
+          <UpdateBanner />
           <FirstRun />
           {/* Re-arms the rolling week on launch and on every return to the
               app. Without it the reminders stop after seven days and nothing

@@ -1539,5 +1539,9 @@
  "zakat.gsnote": "Enter a price per gram above, or the gold and silver you own cannot be valued.",
  "zakat.below_nisab": "Below the nisab",
  "zakat.no_zakat_due": "No zakat is due on this amount. Ṣadaqah is always welcome.",
- "a11y.notifications": "Notifications"
+ "a11y.notifications": "Notifications",
+ "update.title": "Update available",
+ "update.body": "A newer version of the app is ready.",
+ "update.cta": "Update",
+ "update.later": "Later"
 }
