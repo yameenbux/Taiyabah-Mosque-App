@@ -35,6 +35,7 @@ import SHEETS from "./data/sheets.json";
 import Opening from "./Opening";
 import Boundary from "./Boundary";
 import FirstRun from "./FirstRun";
+import UpdateBanner from "./update-banner";
 import { startPush } from "./push";
 import { restoreTimetable, syncTimetable } from "./timetable";
 
@@ -549,6 +550,10 @@ export default function App() {
           {/* Over the app, under the first-run card, and never over a sheet it
               would be explaining nothing about. */}
           <Offline />
+          {/* A newer native build is in the store — one dismissible bar, over
+              the app and under the first-run card, that opens the store. Shows
+              nothing unless the installed version is genuinely behind. */}
+          <UpdateBanner />
           <FirstRun />
           {/* Re-arms the rolling week on launch and on every return to the
               app. Without it the reminders stop after seven days and nothing
