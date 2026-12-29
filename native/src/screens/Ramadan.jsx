@@ -985,41 +985,47 @@ function Month({ access, now, navigation }) {
   );
 }
 
-/* The open. Entering the Ramadan section plays a short, typographic welcome.
-   The screen is a deep plum night lit by one warm pool of light low behind the
-   greeting — the mosque's warmth, drawn with layered SVG radial light, not a
-   flat block. A discreet Taiyabah mark and a margin hairline settle, رَمَضَان
-   كَرِيم rises as the hero on the right and a single soft sheen passes across
-   it, then an eyebrow, the English greeting, the attribution and a blessing
-   stagger in down the left, before the whole welcome lifts and dissolves into
-   the section. No lanterns, no stars, no bounce — lighting, typography and
-   restraint carry it. No face anywhere, per the masjid rule; skipped under
-   Reduce Motion (the wrapper below reveals the section with a short fade), and
-   the section's own header is hidden while it plays so the welcome is
-   full-bleed. The bezier is the house ease for quiet entrances; a tap anywhere
-   hands off early. */
+/* The open. Entering the Ramadan section plays a short, typographic welcome,
+   built to the masjid's storyboard: a quiet, centred, personal greeting — the
+   mosque opening its doors into the month.
+
+   Stage 1 (~0–520ms): the deep plum night fades up, lit from within by one warm
+   amber pool that blooms low behind the greeting, over a soft vignette — real
+   depth, not a flat block. Stage 2 (~440–1480ms): رَمَضَان كَرِيم, the hero,
+   is REVEALED — a soft plum veil draws back across it from the right (reading
+   order), so the calligraphy writes on rather than merely fading; the glyphs
+   are fully laid out underneath and never distorted. Stage 3 (~1340–2660ms):
+   Ramadan Kareem, the attribution and the blessing rise in, staggered and
+   centred, the supporting voice never louder than the Arabic. Stage 4
+   (~2680–3520ms): the whole welcome lifts a touch and dissolves, opening onto
+   the real dashboard already live beneath it. ~3.5s in all.
+
+   No lanterns, no stars, no particles, no glow-moon, no bounce — composition,
+   lighting, typography and restraint carry it. No face anywhere, per the masjid
+   rule. Silent. Skipped under Reduce Motion (the wrapper below reveals the
+   section with a short fade), and the section's own header is hidden while it
+   plays so the welcome is full-bleed. A tap anywhere hands off early. */
 const CINE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
-const CINE = { fadeIn: 60, fadeDur: 700, glowDur: 1500, arIn: 440, arDur: 900, sheenIn: 1120, sheenDur: 1000, textIn: 1320, textDur: 1160, hold: 2920, revealDur: 840 };
+const CINE = { fadeIn: 40, fadeDur: 520, glowDur: 1300, arIn: 440, arDur: 1040, textIn: 1340, textDur: 1320, hold: 2680, revealDur: 840 };
 
 const MOON_D = "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z";
-/* Translucent cream / gold for text, the hairline and the sheen — kept as rgba,
-   not hex, so they carry the plum ground's warmth and sit outside the
-   night-contrast scan (they are never text on a light surface). The warm pool
-   and the vignette are drawn from the brand/gold TOKENS, so the whole scene
-   tracks the theme. */
-const WELCOME_MUTED = "rgba(243,239,227,0.54)";
-const WELCOME_HAIR  = "rgba(198,162,76,0.42)";
-const WELCOME_SHEEN = "rgba(243,239,227,0.17)";
+const HPAD = 36;
+/* Translucent cream for the supporting text — kept as rgba, not hex, so it
+   carries the plum ground's warmth and sits outside the night-contrast scan
+   (never text on a light surface). The warm amber pool and the vignette are
+   SVG radial light; the plum ground is the brand tokens, so the scene tracks
+   light and dark. */
+const WELCOME_MUTED = "rgba(243,239,227,0.56)";
 
-function RamadanIntro({ year, play, onReveal, onDone }) {
+function RamadanIntro({ play, onReveal, onDone }) {
   const { t } = useApp();
-  const { width, height } = useWindowDimensions();
-  const bg    = useSharedValue(0);  // plum ground, lighting, mark, hairline fade up
-  const glow  = useSharedValue(0);  // the warm pool blooms and settles
-  const ar    = useSharedValue(0);  // Arabic hero: opacity + a small lift
-  const sheen = useSharedValue(0);  // one soft light passes across the Arabic
-  const txt   = useSharedValue(0);  // the supporting block, staggered within
-  const out   = useSharedValue(0);  // overlay lifts and dissolves away
+  const { width } = useWindowDimensions();
+  const BAND = width - HPAD * 2;        // the Arabic reveal band, inset each side
+  const bg   = useSharedValue(0);       // plum ground + lighting fade up (Stage 1)
+  const glow = useSharedValue(0);       // the warm pool blooms and settles
+  const ar   = useSharedValue(0);       // Arabic hero reveal: veil draws back (Stage 2)
+  const txt  = useSharedValue(0);       // the supporting block, staggered (Stage 3)
+  const out  = useSharedValue(0);       // overlay lifts and dissolves away (Stage 4)
   const started = useRef(false);
   const revealT = useRef(null);
   const dismissed = useRef(false);
@@ -1029,16 +1035,15 @@ function RamadanIntro({ year, play, onReveal, onDone }) {
   useEffect(() => {
     if (!play || started.current) return;
     started.current = true;
-    bg.value    = withDelay(CINE.fadeIn, withTiming(1, { duration: CINE.fadeDur, easing: CINE_EASE }));
-    glow.value  = withDelay(CINE.fadeIn, withTiming(1, { duration: CINE.glowDur, easing: CINE_EASE }));
-    ar.value    = withDelay(CINE.arIn,   withTiming(1, { duration: CINE.arDur,   easing: CINE_EASE }));
-    sheen.value = withDelay(CINE.sheenIn, withTiming(1, { duration: CINE.sheenDur, easing: Easing.inOut(Easing.cubic) }));
-    txt.value   = withDelay(CINE.textIn, withTiming(1, { duration: CINE.textDur, easing: CINE_EASE }));
+    bg.value   = withDelay(CINE.fadeIn, withTiming(1, { duration: CINE.fadeDur, easing: CINE_EASE }));
+    glow.value = withDelay(CINE.fadeIn, withTiming(1, { duration: CINE.glowDur, easing: CINE_EASE }));
+    ar.value   = withDelay(CINE.arIn,   withTiming(1, { duration: CINE.arDur,   easing: CINE_EASE }));
+    txt.value  = withDelay(CINE.textIn, withTiming(1, { duration: CINE.textDur, easing: CINE_EASE }));
     /* Hand the section its reveal on the same beat the welcome starts to go. */
     revealT.current = setTimeout(() => { if (!dismissed.current) onReveal(); }, CINE.hold);
     out.value = withDelay(CINE.hold, withTiming(1, { duration: CINE.revealDur, easing: CINE_EASE },
       fin => { if (fin) runOnJS(onDone)(); }));
-    return () => { clearTimeout(revealT.current); cancelAnimation(bg); cancelAnimation(glow); cancelAnimation(ar); cancelAnimation(sheen); cancelAnimation(txt); cancelAnimation(out); };
+    return () => { clearTimeout(revealT.current); cancelAnimation(bg); cancelAnimation(glow); cancelAnimation(ar); cancelAnimation(txt); cancelAnimation(out); };
   }, [play]);
 
   /* A tap gives the beat back: cancel the hold, reveal the section now, dissolve
@@ -1047,23 +1052,22 @@ function RamadanIntro({ year, play, onReveal, onDone }) {
     if (dismissed.current || !started.current) return;
     dismissed.current = true;
     clearTimeout(revealT.current);
-    cancelAnimation(bg); cancelAnimation(glow); cancelAnimation(ar); cancelAnimation(sheen); cancelAnimation(txt);
+    cancelAnimation(bg); cancelAnimation(glow); cancelAnimation(ar); cancelAnimation(txt);
     onReveal();
     out.value = withTiming(1, { duration: 300, easing: CINE_EASE }, fin => { if (fin) runOnJS(onDone)(); });
   };
 
-  const overlay  = useAnimatedStyle(() => ({ opacity: 1 - out.value, transform: [{ translateY: interpolate(out.value, [0, 1], [0, -16]) }] }));
-  const fadeUp   = useAnimatedStyle(() => ({ opacity: bg.value }));
-  const poolStyle = useAnimatedStyle(() => ({ opacity: bg.value, transform: [{ scale: interpolate(glow.value, [0, 1], [1.14, 1]) }] }));
-  const arStyle  = useAnimatedStyle(() => ({ opacity: ar.value, transform: [{ translateY: interpolate(ar.value, [0, 1], [12, 0]) }] }));
-  const sheenStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(sheen.value, [0, 0.12, 0.88, 1], [0, 1, 1, 0], "clamp"),
-    transform: [{ translateX: interpolate(sheen.value, [0, 1], [-150, width]) }, { rotate: "18deg" }],
-  }));
-  const eyeS   = useAnimatedStyle(() => { const p = interpolate(txt.value, [0, 0.30],  [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [8, 0]) }] }; });
-  const enS    = useAnimatedStyle(() => { const p = interpolate(txt.value, [0.12, 0.48], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [8, 0]) }] }; });
-  const fromS  = useAnimatedStyle(() => { const p = interpolate(txt.value, [0.28, 0.66], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [8, 0]) }] }; });
-  const blessS = useAnimatedStyle(() => { const p = interpolate(txt.value, [0.44, 0.90], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [8, 0]) }] }; });
+  const overlay   = useAnimatedStyle(() => ({ opacity: 1 - out.value, transform: [{ translateY: interpolate(out.value, [0, 1], [0, -18]) }] }));
+  const fadeUp    = useAnimatedStyle(() => ({ opacity: bg.value }));
+  const poolStyle = useAnimatedStyle(() => ({ opacity: bg.value, transform: [{ scale: interpolate(glow.value, [0, 1], [1.12, 1]) }] }));
+  /* the Arabic band fades to full and rises a touch as its veil retreats */
+  const arStyle   = useAnimatedStyle(() => ({ opacity: interpolate(ar.value, [0, 0.35], [0, 1], "clamp"), transform: [{ translateY: interpolate(ar.value, [0, 1], [10, 0]) }] }));
+  /* the plum veil covers the greeting, then draws leftward off it — uncovering
+     the right (first in reading order) first, with a soft trailing edge */
+  const veilStyle = useAnimatedStyle(() => ({ transform: [{ translateX: interpolate(ar.value, [0, 1], [0.22 * BAND, -1.04 * BAND], "clamp") }] }));
+  const enS    = useAnimatedStyle(() => { const p = interpolate(txt.value, [0, 0.40],  [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [10, 0]) }] }; });
+  const fromS  = useAnimatedStyle(() => { const p = interpolate(txt.value, [0.22, 0.66], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [9, 0]) }] }; });
+  const blessS = useAnimatedStyle(() => { const p = interpolate(txt.value, [0.44, 0.95], [0, 1], "clamp"); return { opacity: p, transform: [{ translateY: interpolate(p, [0, 1], [9, 0]) }] }; });
 
   return (
     <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }, overlay]}>
@@ -1074,21 +1078,21 @@ function RamadanIntro({ year, play, onReveal, onDone }) {
         accessibilityLabel={`${t("ramadan.welcome_en", "Ramadan Kareem")}. ${t("ramadan.welcome_from", "from your family at Taiyabah Masjid")}. ${t("ramadan.welcome_bless", "May this blessed month bring your home peace, mercy and barakah.")}`}
         accessibilityHint={t("ramadan.welcome_skip", "Continues to the Ramadan section")}
       >
-        {/* the deep plum ground, from the brand tokens so it tracks the theme */}
+        {/* Stage 1 — the deep plum ground, from the brand tokens so it tracks the theme */}
         <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, fadeUp]}>
           <LinearGradient colors={[C.brand700, C.brand800, C.brand900]} locations={[0, 0.5, 1]} style={{ flex: 1 }} />
         </Animated.View>
 
-        {/* the warm pool of light, low behind the greeting, blooming and settling;
-           and a soft vignette drawing the plum down at the edges — both drawn as
-           SVG radial light from the gold / plum tokens, so there is real depth */}
+        {/* Stage 1 — the warm amber pool, low behind the greeting, blooming and
+           settling; and a soft vignette drawing the plum down at the edges —
+           SVG radial light, so there is real depth, not a flat block */}
         <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, poolStyle]} pointerEvents="none">
           <Svg width="100%" height="100%">
             <Defs>
-              <RadialGradient id="ramPool" cx="0.72" cy="0.3" rx="0.72" ry="0.6">
-                <Stop offset="0" stopColor={C.goldBright} stopOpacity="0.22" />
-                <Stop offset="0.5" stopColor={C.goldBright} stopOpacity="0.06" />
-                <Stop offset="1" stopColor={C.goldBright} stopOpacity="0" />
+              <RadialGradient id="ramPool" cx="0.5" cy="0.44" rx="0.82" ry="0.6">
+                <Stop offset="0" stopColor="rgb(231,169,75)" stopOpacity="0.26" />
+                <Stop offset="0.45" stopColor="rgb(231,169,75)" stopOpacity="0.08" />
+                <Stop offset="1" stopColor="rgb(231,169,75)" stopOpacity="0" />
               </RadialGradient>
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#ramPool)" />
@@ -1097,51 +1101,42 @@ function RamadanIntro({ year, play, onReveal, onDone }) {
         <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, fadeUp]} pointerEvents="none">
           <Svg width="100%" height="100%">
             <Defs>
-              <RadialGradient id="ramVig" cx="0.5" cy="0.42" rx="0.78" ry="0.72">
+              <RadialGradient id="ramVig" cx="0.5" cy="0.44" rx="0.8" ry="0.74">
                 <Stop offset="0.5" stopColor={C.brand900} stopOpacity="0" />
-                <Stop offset="1" stopColor={C.brand900} stopOpacity="0.55" />
+                <Stop offset="1" stopColor={C.brand900} stopOpacity="0.6" />
               </RadialGradient>
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#ramVig)" />
           </Svg>
         </Animated.View>
 
-        {/* the editorial margin hairline */}
-        <Animated.View style={[{ position: "absolute", left: 40, top: 150, height: Math.max(140, height - 300), width: 1 }, fadeUp]} pointerEvents="none">
-          <LinearGradient colors={["transparent", WELCOME_HAIR, WELCOME_HAIR, "transparent"]} locations={[0, 0.18, 0.82, 1]} style={{ flex: 1 }} />
+        {/* a single discreet crescent, centred above the greeting — the one
+           restrained Islamic mark, outline only, never a glowing moon */}
+        <Animated.View style={[{ position: "absolute", top: "20%", left: 0, right: 0, alignItems: "center" }, fadeUp]} pointerEvents="none">
+          <Svg width={18} height={18} viewBox="0 0 24 24"><Path d={MOON_D} fill="none" stroke={C.gold} strokeWidth={1.3} /></Svg>
         </Animated.View>
 
-        {/* Taiyabah identity, discreet, top-left */}
-        <Animated.View style={[{ position: "absolute", top: 92, left: 40, flexDirection: "row", alignItems: "center" }, fadeUp]} pointerEvents="none">
-          <Svg width={13} height={13} viewBox="0 0 24 24"><Path d={MOON_D} fill="none" stroke={C.gold} strokeWidth={1.4} /></Svg>
-          <Text style={{ fontFamily: F.sansSemi, fontSize: 11, letterSpacing: 4.4, color: C.gold, marginLeft: 9 }}>TAIYABAH</Text>
-        </Animated.View>
+        {/* the centred welcome column — Arabic hero, then the staggered message */}
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: HPAD }} pointerEvents="none">
 
-        {/* the Arabic hero, upper-right, with one soft sheen passing across it;
-            the sheen is clipped to the greeting's band (overflow hidden) */}
-        <Animated.View style={[{ position: "absolute", top: 158, left: 40, right: 40, height: 76, overflow: "hidden" }, arStyle]} pointerEvents="none">
-          <Text accessibilityLanguage="ar" style={{ position: "absolute", right: 0, bottom: 2, width: "100%", fontFamily: F.arabic, fontSize: 46, lineHeight: 70, color: C.cream, textAlign: "right" }}>
-            رَمَضَان كَرِيم
-          </Text>
-          <Animated.View style={[{ position: "absolute", top: -20, bottom: -20, width: 130 }, sheenStyle]}>
-            <LinearGradient colors={["transparent", WELCOME_SHEEN, "transparent"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+          {/* Stage 2 — the Arabic hero, revealed as the plum veil draws back */}
+          <Animated.View style={[{ width: "100%", height: 104, justifyContent: "center", overflow: "hidden" }, arStyle]}>
+            <Text accessibilityLanguage="ar" style={{ width: "100%", fontFamily: F.arabic, fontSize: 48, lineHeight: 86, color: C.cream, textAlign: "center" }}>
+              رَمَضَان كَرِيم
+            </Text>
+            <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: BAND }, veilStyle]}>
+              <LinearGradient colors={[C.brand800, C.brand800, "transparent"]} locations={[0, 0.8, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
 
-        {/* the supporting block, lower-left against the hairline */}
-        <View style={{ position: "absolute", left: 58, right: 40, bottom: 148 }} pointerEvents="none">
-          {!!year && (
-            <Animated.Text style={[{ fontFamily: F.sansMedium, fontSize: 10, letterSpacing: 3.6, color: C.gold, marginBottom: 14 }, eyeS]}>
-              {t("ramadan.n_ah", "{n} AH").replace("{n}", String(year)).toUpperCase()}
-            </Animated.Text>
-          )}
-          <Animated.Text style={[{ fontFamily: F.display, fontSize: 31, lineHeight: 35, color: C.cream, marginBottom: 18 }, enS]}>
+          {/* Stage 3 — the personal welcome, staggered, centred, never louder than the Arabic */}
+          <Animated.Text style={[{ fontFamily: F.display, fontSize: 30, lineHeight: 36, color: C.cream, textAlign: "center", marginTop: 30 }, enS]}>
             {t("ramadan.welcome_en", "Ramadan Kareem")}
           </Animated.Text>
-          <Animated.Text style={[{ fontFamily: F.sansMedium, fontSize: 12.5, letterSpacing: 1.6, color: WELCOME_MUTED, marginBottom: 13 }, fromS]}>
+          <Animated.Text style={[{ fontFamily: F.sansMedium, fontSize: 12.5, letterSpacing: 1.4, color: WELCOME_MUTED, textAlign: "center", marginTop: 15 }, fromS]}>
             {t("ramadan.welcome_from", "from your family at Taiyabah Masjid")}
           </Animated.Text>
-          <Animated.Text style={[{ fontFamily: F.display, fontSize: 15, lineHeight: 24, color: WELCOME_MUTED, maxWidth: 238 }, blessS]}>
+          <Animated.Text style={[{ fontFamily: F.display, fontSize: 15, lineHeight: 24, color: WELCOME_MUTED, textAlign: "center", maxWidth: 300, marginTop: 16 }, blessS]}>
             {t("ramadan.welcome_bless", "May this blessed month bring your home peace, mercy and barakah.")}
           </Animated.Text>
         </View>
@@ -1173,9 +1168,6 @@ function MonthWithIntro(props) {
      play → first open today, run the welcome; skip → already shown, settle in. */
   const [phase, setPhase] = useState(reduce ? "skip" : "deciding");
   const reveal = useSharedValue(reduce ? 1 : 0);   // body opacity/scale driver
-  /* The Hijri year for the welcome's eyebrow, read from the night in hand —
-     the same figure the rest of the screen prints as "{n} AH", never typed. */
-  const year = props.access && props.access.state && props.access.state.year;
   const nav = props.navigation;
   /* The welcome is full-bleed, so the section's own sheet header is hidden while
      it plays and restored the instant it hands off (and on unmount, so leaving
@@ -1213,7 +1205,7 @@ function MonthWithIntro(props) {
       <Animated.View style={[{ flex: 1 }, bodyStyle]}>
         <Month {...props} />
       </Animated.View>
-      {phase !== "skip" && <RamadanIntro year={year} play={phase === "play"} onReveal={revealBody} onDone={() => setPhase("skip")} />}
+      {phase !== "skip" && <RamadanIntro play={phase === "play"} onReveal={revealBody} onDone={() => setPhase("skip")} />}
     </View>
   );
 }
