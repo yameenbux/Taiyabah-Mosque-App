@@ -6,12 +6,13 @@
  * something at it.
  */
 import React from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { C, F, R } from "../theme";
 import { useApp, LANGS } from "../store";
 import { SHEETS } from "../Blocks";
 import { Screen, Hero, Heading, Card, P, Press, tap, open } from "../ui";
+import { openStoreReview } from "../review-open";
 import Constants from "expo-constants";
 
 /* TS_STEPS, exactly as the website has them: the same four multipliers and
@@ -163,6 +164,30 @@ export default function Prefs() {
               </Press>);
           })}
         </Card>
+
+        {/* RATE THIS APP. A quiet row that opens the store's review page — the
+            tapped, user-initiated half of the review ask (the gentle prompt is
+            the other half, in review-prompt.jsx). Not on the website build:
+            there is nothing to rate in a browser. */}
+        {Platform.OS !== "web" && (
+          <>
+            <Heading>{t("review.heading", "Enjoying the app?")}</Heading>
+            <P muted>{t("review.row_sub",
+              "A quick review helps the masjid reach more people, insha’Allah.")}</P>
+            <Card gap={0} pad={0}>
+              <Press onPress={() => { tap(); openStoreReview(); }}
+                accessibilityRole="button" accessibilityLabel={t("review.row", "Rate this app")}
+                style={{ flexDirection: "row", alignItems: "center", gap: 12,
+                         paddingHorizontal: 15, paddingVertical: 14 }}>
+                <Ionicons name="star-outline" size={20} color={C.gold} />
+                <Text style={{ flex: 1, fontFamily: F.sansBold, fontSize: fs(15.5), color: C.ink }}>
+                  {t("review.row", "Rate this app")}</Text>
+                <Ionicons name="chevron-forward" size={18} color={C.muted} />
+              </Press>
+            </Card>
+          </>
+        )}
+
         {/* A note under the language list used to say the Urdu, Gujarati and
             Arabic "have been read and corrected by native speakers", and that
             an untranslated string falls back to English.
