@@ -1823,7 +1823,6 @@ try {
     ["chat.whatsapp.com",                   "link",   ""],
     ["github.com",                          "link",   ""],
     ["masjidone.co.uk",                     "link",   ""],
-    ["taiyabahwebsite.ysbdesigns.uk",       "link",   ""],
     ["www.taiyabahmasjid.com",              "link",   ""],
   ];
   const app = R("index.html");
