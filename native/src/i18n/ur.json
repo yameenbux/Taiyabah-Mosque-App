@@ -2308,7 +2308,7 @@
  "times.remind_sub": "ہر جماعت سے پہلے یاد دہانی",
  "times.source": "ماخذ",
  "times.tomorrow": "کل (آئندہ)",
- "times.whole_year": "2026 کا ہر دن، مہینہ بہ مہینہ",
+ "times.whole_year": "{year} کا ہر دن، مہینہ بہ مہینہ",
  "times.yesterday": "کل (گزشتہ)",
  "ui.copied": "نقل ہو گیا",
  "ui.reference": "حوالہ",

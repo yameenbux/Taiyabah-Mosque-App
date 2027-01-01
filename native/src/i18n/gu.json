@@ -2308,7 +2308,7 @@
  "times.remind_sub": "દરેક જમાત પહેલાં યાદ",
  "times.source": "સ્રોત",
  "times.tomorrow": "આવતી કાલે",
- "times.whole_year": "2026નો દરેક દિવસ, મહિના પ્રમાણે",
+ "times.whole_year": "{year}નો દરેક દિવસ, મહિના પ્રમાણે",
  "times.yesterday": "ગઈ કાલે",
  "ui.copied": "નકલ થઈ ગઈ",
  "ui.reference": "સંદર્ભ",

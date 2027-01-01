@@ -2308,7 +2308,7 @@
  "times.remind_sub": "ذكّرني قبل كل جماعة",
  "times.source": "المصدر",
  "times.tomorrow": "غدًا",
- "times.whole_year": "كل يوم من 2026، شهرًا بشهر",
+ "times.whole_year": "كل يوم من {year}، شهرًا بشهر",
  "times.yesterday": "أمس",
  "ui.copied": "تم النسخ",
  "ui.reference": "الرقم المرجعي",

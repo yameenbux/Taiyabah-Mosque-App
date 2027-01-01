@@ -1509,7 +1509,7 @@
  "sheet.friday": "Friday",
  "sheet.first_jummah": "First jamāʿah",
  "sheet.second_jummah": "Second jamāʿah",
- "times.whole_year": "Every day of 2026, month by month",
+ "times.whole_year": "Every day of {year}, month by month",
  "times.remind_sub": "Be reminded before each jamāʿah",
  "sysprefs.home_layout": "Home screen",
  "sysprefs.home_layout_help": "Choose what the home screen shows first: the greeting, or today’s prayer times.",

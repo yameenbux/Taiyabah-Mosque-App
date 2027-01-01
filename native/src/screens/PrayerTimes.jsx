@@ -267,7 +267,7 @@ export default function PrayerTimes({ navigation }) {
 
         <RowGroup style={{ marginTop: 22 }}>
           <NavRow icon="calendar-outline" label={t("menu.timetable", "Full prayer timetable")}
-                  sub={t("times.whole_year", "Every day of 2026, month by month")}
+                  sub={t("times.whole_year", "Every day of {year}, month by month").replace("{year}", String(new Date().getFullYear()))}
                   onPress={() => navigation.navigate("Timetable")} />
           {/* Gold, because .remind is a gold ribbon on the website rather than
               another grey row. It is the one row here that offers something
