@@ -35,7 +35,7 @@ export async function ask() {
 /* `reminders` is {fajr: 15, zuhr: 0, …} — minutes before the jamāʿah, or absent
  * for off. Returns how many were armed, which is the only honest thing to show
  * on the settings screen. */
-export async function arm(reminders, extras = {}) {
+export async function arm(reminders, extras = {}, now = new Date()) {
   if (Platform.OS === "web") return 0;
   await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -53,8 +53,8 @@ export async function arm(reminders, extras = {}) {
    * London, because that is what the timetable is in. The alarm itself is set
    * for a real instant, because that is what the OS wakes on — and on a phone
    * that has travelled, those are not the same thing. */
-  const london = nowLondon();
-  const realNow = new Date();
+  const london = nowLondon(now);
+  const realNow = now;
   let armed = 0;
   for (let d = 0; d < DAYS_AHEAD; d++) {
     const date = new Date(london); date.setDate(date.getDate() + d);

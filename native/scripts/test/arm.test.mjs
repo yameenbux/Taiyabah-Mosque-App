@@ -120,7 +120,12 @@ test("every prayer in ORDER gets a reminder on at least one day", async () => {
  * which is the only place the day and the word meet. */
 test("the Friday midday reminder is named Jumuʿah, not Zuhr", async () => {
   const { per } = plan({ jamaah: true, mins: 10, kahf: false });
-  await arm(per, {});
+  /* Pin the clock to a Friday morning. arm() only schedules DAYS_AHEAD=7 days
+   * out, so run on a real Friday AFTERNOON the next Jumuʿah is already past and
+   * the one after sits beyond the window — the queue holds no Friday midday and
+   * the test fails on the clock, not the code. 1 Jan 2027 is a Friday; 09:00
+   * keeps that day's midday ahead of "now". */
+  await arm(per, {}, new Date("2027-01-01T09:00:00Z"));
 
   const friday = stub.log.scheduled.filter(r => {
     const when = r.trigger?.date ? new Date(r.trigger.date) : null;
