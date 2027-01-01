@@ -110,3 +110,21 @@ test("every deep link the Worker sends resolves to a screen in this app", () => 
       "config — tapping that notification would open nothing");
   }
 });
+
+/* The £1/day giving push depends on two files agreeing the same way: the
+ * deep-link path carries a frequency, and the Giving screen reads it. If a
+ * rename drifts them apart, taiyabah://give/daily still opens the screen — on
+ * the wrong tab (the silent "once" fallback), which is exactly the failure a
+ * donation push cannot afford. */
+test("the give/:freq deep link lands on the frequency tab the Giving screen reads", () => {
+  const app = fs.readFileSync(path.join(NATIVE, "src/App.jsx"), "utf8");
+  const config = app.slice(app.indexOf("const linking = {"));
+  assert.match(config, /Giving:\s*["']give\/:freq["']/,
+    "Giving must be reachable at give/:freq so taiyabah://give/daily opens it");
+
+  const donate = fs.readFileSync(path.join(NATIVE, "src/screens/Donate.jsx"), "utf8");
+  for (const freq of ["daily", "friday", "monthly"])
+    assert.ok(donate.includes(`"${freq}"`),
+      `the Giving screen no longer recognises "${freq}", so taiyabah://give/${freq} ` +
+      "would fall back to the Once tab");
+});

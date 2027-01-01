@@ -244,6 +244,12 @@ const linking = {
       HallHire:  "hall",
       Marriage:  "marriage",
       NewBuild:  "donate",
+        /* Opens the Sadaqah & Lillah screen straight on a frequency tab:
+           taiyabah://give/daily for "£1 a day", give/friday for Friday Pay,
+           give/monthly, give/once. The Giving component reads params.freq and
+           falls back to "once" for anything it does not know, so a stale or
+           mistyped link still lands on a working screen rather than nothing. */
+      Giving:    "give/:freq",
       Portal:    "madrasah",
     },
   },
